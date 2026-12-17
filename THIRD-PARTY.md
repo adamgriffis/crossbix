@@ -29,3 +29,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Fonts
+
+The page serves two font families from `public/fonts/`, latin subsets in WOFF2, taken from the Fontsource packages:
+
+- Libre Franklin (weights 500 and 800). Copyright 2020 The Libre Franklin Project Authors (https://github.com/googlefonts/Libre-Franklin).
+- Source Serif 4 (weights 400 and 600). Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+Both are licensed under the SIL Open Font License, Version 1.1. The full licence text sits beside the fonts in
+`public/fonts/OFL-libre-franklin.txt` and `public/fonts/OFL-source-serif-4.txt`.

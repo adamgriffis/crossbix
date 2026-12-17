@@ -2,7 +2,7 @@
   "name": "crossbix",
   "version": "0.1.0",
   "private": true,
-  "description": "Crossbik’s: a daily crossword whose rows and columns have been slid out of place. Slide them back until every word fits its clue.",
+  "description": "Crossbik’s: A daily crossword Rubik’s puzzle. Slide the rows and columns back until every word fits its clue.",
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "node scripts/build.js",

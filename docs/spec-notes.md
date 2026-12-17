@@ -15,7 +15,7 @@ The design doc (`spec.md` in the handoff) is the source of truth. Where a line i
 | 6 | "No slot is green at the start." | Up to 30% of the words may start green. A day also needs at least two black squares displaced and at least 30% of tiles out of place. | A par of 2 cannot break every word. The 30% cap keeps the start looking scrambled. |
 | 7 | Locked lines: lines the puzzle never moves. | Free lines are exactly the lines the stored shortest solution uses. Every other line is locked. | Decision in the task brief. It makes "Moves left" exact, because the solver searches the same lines the player can use. |
 | 8 | The mockup has a day picker and a review bar. | Removed. Only today's puzzle is served, by the server clock. | Standing rule: only today is playable. |
-| 9 | The mockup loads Google Fonts. | System fonts only. | No outside requests. |
+| 9 | The mockup loads Google Fonts. | Two self-hosted fonts in `public/fonts/`: Libre Franklin (tiles, labels, buttons) and Source Serif 4 (clues, result). Both are under the SIL Open Font License. System fonts are the fallback. | No outside requests. |
 | 10 | Save version 5. | Save version 6, key `crossbix.save`. An older save is discarded with a message. | The state shape changed. |
 | 11 | The share card has a result line and squares. | It also has the game's address on the last line. | So a shared result links back. No fact, letters or answers are on it. |
 | 12 | Tracker name. | The tracker game name is `Crossbik’s`, with the curly apostrophe, as in the handoff title. | Confirm it matches the tracker's own list. |
@@ -28,6 +28,5 @@ The design doc (`spec.md` in the handoff) is the source of truth. Where a line i
 
 ## Not done here
 
-- The art pass. Icons and the share image are plain placeholders made by `scripts/make-icons.js`.
 - A human playtest. Difficulty is set by par and checked by the solver, not by players.
 - Listing in the Griffis Daily Games app. That goes through the weekly queue.

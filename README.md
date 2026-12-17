@@ -1,6 +1,6 @@
 # Crossbik’s
 
-A daily crossword that has been scrambled. Rows and columns have slid out of place. Slide them back until every word fits its clue.
+A daily crossword Rubik’s puzzle. Rows and columns have slid out of place. Slide them back until every word fits its clue.
 
 One puzzle a day, the same for everyone. Only today's puzzle is playable. There is no timer. Sign in with Griffis login to keep results
 across devices and to send them to Daily Games Tracker.
@@ -35,7 +35,7 @@ Node 24 (`nvm use` reads `.nvmrc`).
 - `node scripts/attach-clues.js`: puts the clues into the slots and sets `cluesChecked`.
 - `node scripts/redo.js --banned`: rebuilds only the days that use a word on the ban list.
 - `node scripts/write-docs.js --write-docs`: rewrites `docs/tuning.md`. Without the flag it prints the text. No script writes into `docs/` without a flag.
-- `node scripts/make-icons.js`: redraws the placeholder icons and share image into `public/`.
+- `node scripts/make-icons.js`: rebuilds the icons, favicons, manifest and share image in `public/` from `art/source/` (needs ImageMagick). The share card's tagline is the first sentence of the page's `og:description`.
 
 Browser tests use Chromium at `CHROMIUM_PATH` (default `/opt/pw-browsers/chromium`). Tracing is never switched on.
 
@@ -57,6 +57,7 @@ Browser tests use Chromium at `CHROMIUM_PATH` (default `/opt/pw-browsers/chromiu
 - `src/days.js`, `api/day.js`: today's puzzle by the server clock. A day without checked clues is never served. The stored solution path is never sent.
 - `src/page.html`, `src/text.js`, `src/practice.js`: the page, every line of player-facing text, and the tutorial's practice board. `scripts/build.js` inlines the engine, solver, practice board and text into the page.
 - `src/account.mjs`, `vendor/daily-games-sync`, `api/dgt-result.js`, `src/dgt-server.js`: Griffis login and Daily Games Tracker, as in the other standalone dailies.
+- `art/source/`: the painted tile block (`icon.jpg`) and newsprint (`paper.jpg`), made with the Codex CLI. Raw generations stay in `art/codex/`, which git ignores. `public/fonts/`: the two self-hosted fonts.
 - `data/days.json`: the shipped days, 2026-12-17 to 2027-06-13. `data/clues.json` and `data/clue-parts/`: the clues. `data/banned.txt`: words kept out of the answers.
 
 ## Saves
@@ -75,14 +76,13 @@ All 179 days have clues that pass the checks. The clues have had one reading pas
 `docs/spec-notes.md` lists every difference and how it was settled. In short: the week shape follows the newest dated decision (slides on
 Monday to Wednesday, single-square moves with a limit on Thursday to Sunday), black-square counts follow the weekly table, patterns are not
 symmetric, up to 30% of words may start green, locked lines are the ones the shortest solution does not use, save version 6, no day
-picker, no web fonts, and the share card ends with the game's address.
+picker, self-hosted fonts only, and the share card ends with the game's address.
 
 ## Third-party material
 
-The ranked fill list is the Nediger List (MIT). The notice is in `THIRD-PARTY.md`.
+The ranked fill list is the Nediger List (MIT). The fonts are Libre Franklin and Source Serif 4 (SIL Open Font License). The notices are in `THIRD-PARTY.md`.
 
 ## Not done
 
-- The art pass: icons and the share image are placeholders.
 - A human playtest of the difficulty.
 - The listing in the Griffis Daily Games app.
