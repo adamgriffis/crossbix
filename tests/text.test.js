@@ -34,7 +34,6 @@ test('the page types no number into a sentence either', () => {
 test('plural and verb helpers', () => {
   eq(T.plural(1, 'move'), '1 move'); eq(T.plural(0, 'move'), '0 moves'); eq(T.plural(2, 'move'), '2 moves');
   eq(T.wordsPlural(1, 'square'), 'one square'); eq(T.wordsPlural(2, 'square'), 'two squares'); eq(T.numWord(40), '40'); eq(T.isAre(1), 'is'); eq(T.isAre(3), 'are');
-  eq(T.tooMany(2, 1), 'That needs 2 moves. You have 1 move left.'); eq(T.tooMany(1, 3), 'That needs 1 move. You have 3 moves left.');
 });
 test('result lines follow the outcome: Perfect, 1 to 2 over, 3 or more over', () => {
   eq(T.resultText(5, 5).band, 'perfect'); eq(T.resultText(5, 5).big, 'Perfect');
@@ -48,12 +47,10 @@ test('the share card has the name, date, result and one square per move, and no 
   eq(T.share('2026-12-18', 9, 7).split('\n').slice(0, 2), ['Crossbik’s Dec 18 · 9 moves, par 7', '🟩🟩🟩🟩🟩🟩🟩🟨🟨']);
   eq(T.squares(3, 3), '🟩🟩🟩'); for (const d of D.slice(0, 40)) { const s = T.share(d.date, d.par + 2, d.par); for (const sl of d.slots) assert(!s.toUpperCase().includes(sl.answer) || sl.answer.length < 4 && false, 'an answer is in the share text'); eq([...T.squares(d.par + 2, d.par)].length, d.par + 2); }
 });
-test('limit refusal lines come from the state: none left, or too many for what is left', () => {
-  const day = { size: 5, metric: 'steps', limit: 6, free: { r: [0, 1], c: [2] } };
-  eq(T.refusal(E.check(day, 6, { axis: 'r', line: 0, k: 1 })), T.noMovesLeft);
-  eq(T.refusal(E.check(day, 5, { axis: 'r', line: 0, k: 2 })), T.tooMany(2, 1));
-  eq(E.check(day, 5, { axis: 'r', line: 0, k: 1 }).ok, true); eq(E.check(day, 0, { axis: 'r', line: 4, k: 1 }).why, 'locked'); eq(T.refusal({ why: 'locked' }), null);
-  eq(T.noMovesLeft, 'No moves left. Undo or Reset to try again.'); eq(T.locked('r', 2), 'Row 3 is locked. It does not need to move.');
+test('locked line text, and the top bar on a step day names par and the moves used, with no limit', () => {
+  eq(E.check({ size: 5, metric: 'steps', free: { r: [0, 1], c: [2] } }, { axis: 'r', line: 4, k: 1 }).why, 'locked'); eq(T.locked('r', 2), 'Row 3 is locked. It does not need to move.');
+  eq(T.topPar({ par: 6 }), 'Solvable in 6 moves'); eq(T.topMoves(9), 'Moves: 9');
+  assert(!('noMovesLeft' in T) && !('tooMany' in T) && !('refusal' in T));
 });
 test('control names in text are the control labels', () => {
   assert(T.RULES.join(' ').includes(L.undo) && T.RULES.join(' ').includes(L.reset)); eq(L.undo, 'Undo'); eq(L.reset, 'Reset'); eq(L.how, 'How to play');
@@ -64,8 +61,6 @@ test('control names in text are the control labels', () => {
 test('the week lines are built from the engine week table', () => {
   eq(T.slideDays, 'Monday to Wednesday'); eq(T.stepDays, 'Thursday to Sunday'); eq(T.bigDays, 'Friday to Sunday');
   eq(E.SLIDE_DAYS, [1, 2, 3]); eq(E.STEP_DAYS, [4, 5, 6, 0]);
-  const move = T.TERMS.find(t => t[0] === 'Move Limit'.replace('L', 'l'));
-  assert(move && move[1].startsWith(T.stepDays + ' only'), 'the Move limit term names Thursday to Sunday'); assert(!/Saturday and Sunday/.test(move[1]));
   assert(T.weekLine.includes(T.slideDays) && T.weekLine.includes(T.stepDays) && T.weekLine.includes(T.bigDays));
   for (const d of E.STEP_DAYS) assert(E.WEEK[d].metric === 'steps'); for (const d of E.SLIDE_DAYS) assert(E.WEEK[d].metric === 'slides');
   eq(Object.values(E.WEEK).filter(w => w.n === 6).length, 3);
@@ -75,9 +70,9 @@ test('rule: on a slide day a drag costs one move at any distance; on a step day 
   eq(T.SLIDE_COST, 1); eq(T.SQUARE_COST, 1); eq(T.EXAMPLE_COST, T.EXAMPLE_K); assert(T.RULES.join(' ').includes(`${T.wordsPlural(T.EXAMPLE_K, 'square')} costs ${T.wordsPlural(T.EXAMPLE_COST, 'move')}`));
   for (const n of [5, 6]) for (let k = 1; k < n; k++) eq(E.cost({ k }, n, 'steps'), Math.min(k, n - k), 'the short way round');
 });
-test('rule: a move limit applies on step days only, one above par; slide days have no limit', () => {
-  for (const [dow, w] of Object.entries(E.WEEK)) eq(E.limitOf(w), w.metric === 'steps' ? w.par + E.LIMIT_ABOVE_PAR : null);
-  eq(E.STEP_DAYS.map(d => E.limitOf(E.WEEK[d])), [6, 8, 10, 12]); eq(E.STEP_DAYS.map(d => E.WEEK[d].par), [5, 7, 9, 11]);
+test('rule: no day has a move limit, and no text says there is one', () => {
+  const all = [...T.RULES, T.weekLine, ...T.TERMS.flat()].join(' '); assert(!/limit/i.test(all), 'text mentions a limit');
+  for (const w of Object.values(E.WEEK)) assert(!('limit' in w)); eq(E.STEP_DAYS.map(d => E.WEEK[d].par), [6, 7, 9, 11]);
   eq(E.SLIDE_DAYS.map(d => E.WEEK[d].par), [2, 3, 4]);
 });
 test('rule: tiles that leave one edge come back at the other, a black square moves like any tile, moving through a green word can break it', () => {
@@ -116,8 +111,7 @@ test('tutorial: the premise comes before any mechanic, and the first step is not
   const pages = T.tutorial(P.facts()); eq(pages[0].next, true); assert(!/drag|slide/i.test(pages[0].title)); assert(pages[0].text === T.RULES[0]);
 });
 test('terms: every term the text uses is defined, and the definitions name the control labels', () => {
-  const names = T.TERMS.map(t => t[0]); for (const w of ['Tile', 'Black square', 'Row / Column', 'Rotate', 'Move', 'Move limit', 'Slot', 'Clue number', 'Green word', 'Locked line', 'Par', 'Moves left', 'Perfect']) assert(names.includes(w), w);
-  assert(T.TERMS.find(t => t[0] === 'Move limit')[1].includes('Undo'));
+  const names = T.TERMS.map(t => t[0]); for (const w of ['Tile', 'Black square', 'Row / Column', 'Rotate', 'Move', 'Slot', 'Clue number', 'Green word', 'Locked line', 'Par', 'Moves left', 'Perfect']) assert(names.includes(w), w);
 });
 test('no model or tool name in the text', () => { assert(!/\b(claude|opus|sonnet|haiku|anthropic|codex)\b/i.test(src)); });
 done('text tests');

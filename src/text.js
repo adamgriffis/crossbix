@@ -36,13 +36,10 @@
   // ---- messages while playing ----
   const locked = (axis, line) => `${lineName(axis, line)} is locked. It does not need to move.`;
   const lockedTip = (axis, line) => `${lineName(axis, line)} is locked: it does not need to move.`;
-  const noMovesLeft = `No moves left. Undo or Reset to try again.`;
-  const tooMany = (need, left) => `That needs ${plural(need, 'move')}. You have ${plural(left, 'move')} left.`;
-  const refusal = r => (r.why === 'locked' ? null : r.why === 'none-left' ? noMovesLeft : tooMany(r.need, r.left));
   const undoWhy = (hist, won) => (won ? 'The puzzle is solved.' : hist ? 'Take back the last move.' : 'No moves to undo.');
   const resetWhy = (hist, won) => (won ? 'The puzzle is solved.' : hist ? 'Go back to the starting scramble.' : 'The board is already at the start.');
-  const topPar = (d) => `Solvable in ${plural(d.par, 'move')}` + (d.limit != null ? ` · limit ${d.limit}` : '');
-  const topMoves = (used, d) => `Moves: ${used}` + (d.limit != null ? ` of ${d.limit}` : '');
+  const topPar = (d) => `Solvable in ${plural(d.par, 'move')}`;
+  const topMoves = (used) => `Moves: ${used}`;
   const movesLeft = (n, cap_) => `Moves left: ${n === Infinity ? `${cap_ + 1}+` : n}`;
   const savedOld = 'A saved game from an older version was cleared.';
   const noPuzzle = {
@@ -76,10 +73,10 @@
     `A word turns green when every letter is in place. Moving a line through a green word can break it again.`,
     `Rows and columns that do not need to move are locked. Their arrows show a lock.`,
     `${slideDays}: the puzzle was scrambled a direction at a time. Fix a direction fully, then the other direction. Working out the order is part of the puzzle. Each drag is ${wordsPlural(SLIDE_COST, 'move')}, however far the line slides.`,
-    `${stepDays}: every square a line moves is ${wordsPlural(SQUARE_COST, 'move')}, so sliding a row ${wordsPlural(EXAMPLE_K, 'square')} costs ${wordsPlural(EXAMPLE_COST, 'move')}. A move limit applies. When you reach it, use ${L.undo} or ${L.reset} to try again.`,
+    `${stepDays}: every square a line moves is ${wordsPlural(SQUARE_COST, 'move')}, so sliding a row ${wordsPlural(EXAMPLE_K, 'square')} costs ${wordsPlural(EXAMPLE_COST, 'move')}.`,
     `Par is the fewest moves that solve today’s puzzle. The top bar shows it. On ${slideDays} the top bar shows moves left instead: the fewest moves from where you are, so you can see if a move helped. Try to match par. ${L.undo} and ${L.reset} are free.`,
   ];
-  const weekLine = `Puzzles get harder through the week. ${slideDays}: you slide whole lines, and each slide is ${wordsPlural(SLIDE_COST, 'move')}. ${stepDays}: every square counts, with a move limit. ${bigDays} use a bigger grid.`;
+  const weekLine = `Puzzles get harder through the week. ${slideDays}: you slide whole lines, and each slide is ${wordsPlural(SLIDE_COST, 'move')}. ${stepDays}: every square counts. ${bigDays} use a bigger grid.`;
 
   // ---- terms (the Terms tab, and a tip where each first appears) ----
   const TERMS = [
@@ -88,7 +85,6 @@
     ['Row / Column', 'A line of tiles across / down the board.'],
     ['Rotate', 'Slide a whole row or column. Tiles that leave an edge come back at the opposite edge.'],
     ['Move', `A rotation of a row or column, by any distance. ${stepDays}: each square moved is a move.`],
-    ['Move limit', `${stepDays} only: the most moves you can use. Each square moved is a move. Undo gives moves back.`],
     ['Slot', 'The cells a clue’s answer fills in the solved grid. Slots never move.'],
     ['Clue number', 'The number on a board cell where an answer starts. Numbers never move.'],
     ['Green word', 'A slot that holds its right answer.'],
@@ -117,7 +113,7 @@
   const tutStepLabel = (i, total) => `Step ${i} of ${total}`;
 
   const api = { NAME, URL_TEXT, numWord, plural, wordsPlural, isAre, cap, dateShort, dateLine, dateTop, dayName, dayRange, slideDays, stepDays, bigDays, L, clueLabel, lineName, lineDir, arrowLabel,
-    locked, lockedTip, noMovesLeft, tooMany, refusal, undoWhy, resetWhy, topPar, topMoves, movesLeft, savedOld, noPuzzle, onlyToday, nextIn, bandOf, resultText, squares, share, answersTitle,
+    locked, lockedTip, undoWhy, resetWhy, topPar, topMoves, movesLeft, savedOld, noPuzzle, onlyToday, nextIn, bandOf, resultText, squares, share, answersTitle,
     premise, RULES, weekLine, TERMS, tutorial, tutorialEnd, tutNotThat, tutReadFirst, tutStepLabel, stepsOf, EXAMPLE_K, FIRST_CLUE, SLIDE_COST, SQUARE_COST, EXAMPLE_COST, ARROW_SQUARES };
   if (typeof module !== 'undefined') module.exports = api; else root.CrossbikText = api;
 })(typeof window !== 'undefined' ? window : globalThis);

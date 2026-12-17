@@ -19,8 +19,8 @@ function dateInZone(nowMs, tz) {
 const servable = d => !!d && d.cluesChecked === true && d.slots.every(s => C.checkClue(s.clue, s.answer, s.display).length === 0);
 /** What the page may see of a day: the board, the goal, the lines that can move and the clues. Not the stored shortest solution or the generator's notes. */
 function publicDay(d) {
-  const { date, number, size, metric, par, limit, solution, start, nums, free, slots } = d;
-  return { date, number, size, metric, par, limit, solution, start, nums, free, slots: slots.map(({ num, dir, cells, display, clue }) => ({ num, dir, cells, display, clue })) };
+  const { date, number, size, metric, par, solution, start, nums, free, slots } = d;
+  return { date, number, size, metric, par, solution, start, nums, free, slots: slots.map(({ num, dir, cells, display, clue }) => ({ num, dir, cells, display, clue })) };
 }
 function today(tz, nowMs = clock(), list = load()) {
   const date = dateInZone(nowMs, tz);

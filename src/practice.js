@@ -8,7 +8,7 @@
     const { slots, nums } = E.slots(BASE.solution, BASE.size);
     let start = BASE.solution; for (const m of BASE.scramble) start = E.apply(start, BASE.size, m);
     const path = BASE.scramble.slice().reverse().map(m => E.inverse(m, BASE.size));
-    return { size: BASE.size, solution: BASE.solution, start, par: BASE.par, nums, free: E.freeLines(path), path, metric: 'slides', limit: null,
+    return { size: BASE.size, solution: BASE.solution, start, par: BASE.par, nums, free: E.freeLines(path), path, metric: 'slides',
       slots: slots.map(s => { const answer = s.cells.map(i => BASE.solution[i]).join(''); return { ...s, answer, display: answer.toLowerCase(), clue: CLUES[answer] }; }) };
   }
   // What the tutorial text says, read from the board: the number a black square sits under, and the two moves that solve it.

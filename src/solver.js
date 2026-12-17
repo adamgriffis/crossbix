@@ -77,12 +77,12 @@
   }
   const lineSet = free => new Set([...free.r.map(i => 'r' + i), ...free.c.map(i => 'c' + i)]);
   // "Moves left" for a day: the fewest moves from a board to the solution over the day's free lines, counted the way the day counts.
-  // Built once per day; call left(board, limit) after each move. Past `limit` it answers Infinity ("limit+").
+  // Built once per day; call left(board, cap) after each move. Past `cap` it answers Infinity (shown as "cap+").
   function movesLeft(day) {
     const n = day.size, unit = day.metric === 'steps', lines = lineSet(day.free);
     const G = 3;
     const T = goalTable(day.solution, n, G, unit, lines);
-    return (board, limit) => par(board, n, limit, T);
+    return (board, cap) => par(board, n, cap, T);
   }
   const api = { movesList, goalTable, lookup, par, path, lineSet, movesLeft, canFollow };
   if (typeof module !== 'undefined') module.exports = api; else root.CrossbikSolver = api;

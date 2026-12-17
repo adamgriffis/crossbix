@@ -126,7 +126,7 @@ function makeDay(date, ctx, opts = {}) {
     if (!path) { rejects.noPath++; continue; }
     const free = E.freeLines(path);
     return {
-      date, number: E.dayNumber(date), size: n, metric: shape.metric, par: sc.par, limit: E.limitOf(shape),
+      date, number: E.dayNumber(date), size: n, metric: shape.metric, par: sc.par,
       solution: sol, start: sc.start, nums, free, path, blacks: E.blackCount(sol),
       slots: slots.map((s, i) => ({ num: s.num, dir: s.dir, cells: s.cells, answer: answers[i], display: ctx.display[answers[i]], clue: ctx.clues ? ctx.clues[answers[i]] : undefined })),
       attempts: attempt, rejects,
@@ -148,8 +148,8 @@ function scramble(sol, n, shape, slots, rnd, rejects) {
       for (const m of used) g = E.apply(g, n, m);
       plan = (rowsFirst ? [...cols, ...rows] : [...rows, ...cols]).map(m => E.inverse(m, n));
     } else {
-      // Steps: 3 to 5 lines, both directions present, each slid 1 to half the grid, total = par, applied in random order.
-      const maxc = Math.floor(n / 2), nl = Math.min(par0, Math.ceil(par0 / maxc) + Math.floor(rnd() * 2));
+      // Steps: the shape's `lines` count (else 3 to 5 lines), both directions present, each slid 1 to half the grid, total = par, applied in random order.
+      const maxc = Math.floor(n / 2), nl = shape.lines || Math.min(par0, Math.ceil(par0 / maxc) + Math.floor(rnd() * 2));
       const all = shuffle([...Array(2 * n).keys()].map(i => (i < n ? 'r' + i : 'c' + (i - n))), rnd), pickL = all.slice(0, nl);
       if (!pickL.some(l => l[0] === 'r') || !pickL.some(l => l[0] === 'c')) { rejects.mix++; continue; }
       const cost = pickL.map(() => 1); let extra = par0 - nl, guard = 0;

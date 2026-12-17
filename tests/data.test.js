@@ -3,23 +3,34 @@ const { test, done, assert, eq, days, provable } = require('./lib.js');
 const E = require('../src/engine.js'), S = require('../src/solver.js'), G = require('../src/gen.js'), C = require('../src/clues.js'), W = require('../src/words.js');
 const D = days();
 const shape = d => E.shapeOf(d.date);
-const dayOf = d => ({ size: d.size, metric: d.metric, limit: d.limit, free: d.free, solution: d.solution });
+const dayOf = d => ({ size: d.size, metric: d.metric, free: d.free, solution: d.solution });
 const ws = W.load({});
 
 test('days run from number 1 on 2026-12-17 to at least 2027-06-13, one a day with no gaps', () => {
   eq(D[0].date, '2026-12-17'); eq(D[0].number, 1); assert(D[D.length - 1].date >= '2027-06-13', 'runway: ' + D[D.length - 1].date); assert(D.length >= 179);
   D.forEach((d, i) => { eq(d.number, i + 1); eq(E.dayNumber(d.date), i + 1); if (i) eq(Date.parse(d.date + 'T12:00:00Z') - Date.parse(D[i - 1].date + 'T12:00:00Z'), 86400000, d.date); });
 });
-test('size, metric, par, limit and black squares follow the weekday', () => {
+test('size, metric, par and black squares follow the weekday; no day carries a move limit', () => {
   for (const d of D) { const s = shape(d);
-    eq(d.size, s.n, d.date); eq(d.metric, s.metric, d.date); eq(d.par, s.par, d.date); eq(d.limit, E.limitOf(s), d.date);
-    if (s.metric === 'steps') eq(d.limit, d.par + 1, d.date + ' limit is par plus one'); else eq(d.limit, null);
+    eq(d.size, s.n, d.date); eq(d.metric, s.metric, d.date); eq(d.par, s.par, d.date); assert(!('limit' in d), d.date + ' has a limit field');
+    if (s.lines) eq(d.free.r.length + d.free.c.length, s.lines, d.date + ' moves the weekday\'s number of lines');
     assert(d.solution.length === d.size * d.size && d.start.length === d.solution.length, d.date + ' length');
     const b = E.blackCount(d.solution); assert(b >= s.blacks[0] && b <= s.blacks[1], d.date + ' blacks ' + b); eq(d.blacks, b); eq(E.blackCount(d.start), b, 'black squares only move'); }
 });
-test('Monday to Wednesday are slides (par 2, 3, 4); Thursday to Sunday are single-square steps (5, 7, 9, 11)', () => {
+test('Monday to Wednesday are slides (par 2, 3, 4); Thursday to Sunday are single-square steps (6, 7, 9, 11)', () => {
   const by = {}; for (const d of D) (by[E.dateDow(d.date)] = by[E.dateDow(d.date)] || new Set()).add(d.par + d.metric);
-  eq([1, 2, 3, 4, 5, 6, 0].map(i => [...by[i]]), [['2slides'], ['3slides'], ['4slides'], ['5steps'], ['7steps'], ['9steps'], ['11steps']]);
+  eq([1, 2, 3, 4, 5, 6, 0].map(i => [...by[i]]), [['2slides'], ['3slides'], ['4slides'], ['6steps'], ['7steps'], ['9steps'], ['11steps']]);
+});
+// The boards a player can reach within par of the start, over the free lines, counted the way the day counts. A brute-force measure of
+// how much there is to search; Thursday was smaller than Wednesday when it moved only three or four lines by a square or two.
+function searchSpace(d) {
+  const ms = S.movesList(d.size, d.metric === 'steps', S.lineSet(d.free)); let seen = new Set([d.start]), fr = [d.start];
+  for (let i = 0; i < d.par; i++) { const nx = []; for (const g of fr) for (const m of ms) { const h = E.apply(g, d.size, m); if (!seen.has(h)) { seen.add(h); nx.push(h); } } fr = nx; }
+  return seen.size;
+}
+test('Thursday has more to search than Wednesday', () => {
+  const med = dow => { const a = D.filter(d => E.dateDow(d.date) === dow).slice(0, 5).map(searchSpace).sort((x, y) => x - y); return a[a.length >> 1]; };
+  const wed = med(3), thu = med(4); assert(thu > wed, `Thursday ${thu} vs Wednesday ${wed}`);
 });
 test('difficulty is monotonic through the week: par never falls from Monday to Sunday', () => {
   const order = [1, 2, 3, 4, 5, 6, 0].map(i => E.WEEK[i].par); for (let i = 1; i < order.length; i++) assert(order[i] > order[i - 1]);

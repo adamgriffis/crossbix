@@ -3,7 +3,7 @@
 const { test, done, assert, eq, days } = require('./lib.js');
 const E = require('../src/engine.js'), S = require('../src/solver.js'), G = require('../src/gen.js'), W = require('../src/words.js'), Sim = require('./sim.js');
 const D = days();
-const dayOf = d => ({ size: d.size, metric: d.metric, limit: d.limit, free: d.free, solution: d.solution });
+const dayOf = d => ({ size: d.size, metric: d.metric, free: d.free, solution: d.solution });
 test('the solver proves par on every shipped day, Sundays included', () => {
   for (const d of D) eq(S.movesLeft(dayOf(d))(d.start, d.par), d.par, d.date);
 });
