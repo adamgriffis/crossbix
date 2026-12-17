@@ -1,0 +1,18 @@
+{
+  "name": "crossbix",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crossbik’s: a daily crossword whose rows and columns have been slid out of place. Slide them back until every word fits its clue.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "node scripts/dev-server.js",
+    "test": "node tests/run.js",
+    "test:browser": "node tests/browser.js",
+    "test:slow": "node tests/slow.js",
+    "generate": "node scripts/generate.js",
+    "redo": "node scripts/redo.js"
+  },
+  "dependencies": { "@supabase/supabase-js": "^2.45.0" },
+  "devDependencies": { "esbuild": "^0.25.0", "playwright": "^1.49.0" }
+}
