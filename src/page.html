@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crossbik’s</title>
+<meta name="description" content="Crossbik’s: a daily crossword whose rows and columns have been slid out of place. Slide them back until every word fits its clue.">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:title" content="Crossbik’s">
+<meta property="og:description" content="A daily crossword that has been scrambled. Slide the rows and columns back until every word fits its clue.">
+<meta property="og:image" content="https://crossbix.adamgriffis.me/share-card.jpg">
+<meta property="og:url" content="https://crossbix.adamgriffis.me">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* VOICE clean newsprint: off-white paper, black squares, serif clue text. No theme.
+   LAYOUT wide: board left, clue lists right. Phone portrait: header, clue bar, board, controls, then the lists. Phone landscape: board left, bar, lists and controls right.
+   The board always fits the screen: fit() in the page picks the tile size (--t) and the arrow size (--a). */
+:root{--paper:#f4f1ea;--ink:#1c1b19;--muted:#5f5a50;--line:#cfc8b8;--tile:#fffdf7;--sel:#f3e3a0;--green:#9cc98f;--green-ink:#1f4a1a;--cur:#2f6fb0;--warn:#a93226;--t:56px;--a:32px;--n:5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+body{display:flex;flex-direction:column;min-height:100%;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:6px 14px;padding:8px 16px;border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.wordmark{margin:0;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:900;letter-spacing:.12em;font-size:22px;white-space:nowrap}
+.date{color:var(--muted);font-size:14px;white-space:nowrap}
+.spacer{flex:1}
+.par,.moves{font-family:"Helvetica Neue",Arial,sans-serif;white-space:nowrap}
+.par{font-size:14px;color:var(--muted)}
+.moves{font-size:15px;font-weight:700}
+.iconbtn{border:1.5px solid var(--ink);background:transparent;border-radius:50%;width:32px;height:32px;cursor:pointer;font-weight:700;font-family:Arial,sans-serif}
+.chip{font:600 13px Arial,sans-serif;border:1.5px solid var(--ink);background:#fff;padding:4px 10px;border-radius:16px;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}
+.chip.k{border-color:var(--line);color:var(--muted);margin-left:4px}
+#acct{display:flex;align-items:center}
+.notice,.msg{font-family:Arial,sans-serif;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line);font-size:14px}
+.msg{font-size:17px;padding:30px 16px;text-align:center;font-family:Georgia,serif}
+main{flex:1;display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:12px 16px 16px}
+.play{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cluebar{width:calc(var(--t)*var(--n) + 2*var(--a) + 4px);height:54px;background:#fff;border:1.5px solid var(--ink);padding:5px 10px;display:flex;gap:8px;align-items:center;font-size:16px;line-height:1.2;overflow:hidden}
+.cluebar b{font-family:Arial,sans-serif;font-size:13px;white-space:nowrap}
+.cluebar span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cluebar.done{background:var(--green)}
+.boardwrap{display:grid;grid-template-columns:var(--a) calc(var(--t)*var(--n) + 4px) var(--a);grid-template-rows:var(--a) calc(var(--t)*var(--n) + 4px) var(--a)}
+.arrows{display:flex}
+.arrows.v{flex-direction:column}
+.arw{width:var(--t);height:var(--a);border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:14px;font-family:Arial,sans-serif;padding:0;touch-action:manipulation;display:flex;align-items:center;justify-content:center}
+.arrows.v .arw{width:var(--a);height:var(--t)}
+.arw:hover{color:var(--ink)}
+.arw.lockd{color:#a49c88;cursor:not-allowed}
+.arw:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-visible{outline:3px solid var(--cur);outline-offset:1px}
+.board{position:relative;width:calc(var(--t)*var(--n) + 4px);height:calc(var(--t)*var(--n) + 4px);border:2px solid var(--ink);overflow:hidden;background:var(--line);touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+.tile{position:absolute;width:var(--t);height:var(--t);border:1px solid var(--line);background:var(--tile);display:flex;align-items:center;justify-content:center;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:700;font-size:calc(var(--t)*.48);cursor:grab}
+.tile.blk{background:var(--ink);border-color:var(--ink)}
+.tile.sel{background:var(--sel)}
+.tile.grn{background:var(--green);color:var(--green-ink)}
+.tile.grn.sel{background:#b9dba9}
+.num{position:absolute;font-family:Arial,sans-serif;font-size:calc(var(--t)*.2);font-weight:700;pointer-events:none;z-index:5;padding:1px 3px;color:var(--ink);line-height:1.1}
+.num.onblk{color:#ff9a8c}
+.cursor{position:absolute;width:var(--t);height:var(--t);border:3px solid var(--cur);pointer-events:none;z-index:6;display:none}
+.board:focus-visible .cursor{display:block}
+.controls{display:flex;gap:10px;align-items:center;min-height:40px}
+.status{font-family:Arial,sans-serif;font-size:13px;color:var(--warn);max-width:240px;line-height:1.2}
+.btn{border:1.5px solid var(--ink);background:#fff;padding:8px 16px;cursor:pointer;font-family:Arial,sans-serif;font-size:14px;font-weight:700;min-height:38px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--ink);color:#fff}
+.clues{display:flex;gap:24px;width:460px;max-width:100%}
+.clues section{flex:1;min-width:0}
+.clues h2{font-family:Arial,sans-serif;font-size:13px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1.5px solid var(--ink);margin:0 0 6px;padding-bottom:4px}
+.clues ol{list-style:none;margin:0;padding:0}
+.clues li{display:flex;gap:8px;padding:5px 6px;cursor:pointer;font-size:15px;line-height:1.3;border-left:4px solid transparent}
+.clues li b{font-family:Arial,sans-serif;font-size:13px;min-width:18px}
+.clues li.sel{background:var(--sel);border-left-color:var(--ink)}
+.clues li.done{color:var(--muted)}
+.clues li.done::after{content:"\2713";margin-left:auto;color:var(--green-ink);font-family:Arial,sans-serif}
+dialog{border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:0;max-width:560px;width:calc(100% - 24px);max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgba(28,27,25,.55)}
+.card{padding:18px 20px;position:relative;font-size:16px}
+.card h2,.card h3{margin:0 0 8px;font-family:Arial,sans-serif;letter-spacing:.04em}
+.card p{margin:6px 0;line-height:1.4}
+.card ol.rules{padding-left:20px;margin:6px 0}.card ol.rules li{margin:6px 0;line-height:1.4}
+.close{position:absolute;top:6px;right:8px;border:0;background:transparent;font-size:24px;cursor:pointer;width:36px;height:36px}
+.tabs{display:flex;gap:6px;margin:6px 0 10px}
+.tabs button{border:1.5px solid var(--ink);background:#fff;padding:5px 12px;cursor:pointer;font-family:Arial,sans-serif;font-size:13px;min-height:32px}
+.tabs button.on{background:var(--ink);color:#fff}
+table.terms{border-collapse:collapse;width:100%;font-size:14px}
+table.terms td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
+table.terms td:first-child{font-family:Arial,sans-serif;font-weight:700;white-space:nowrap}
+.term{border-bottom:1px dotted var(--muted);cursor:help}
+.tip{position:fixed;z-index:100;max-width:260px;background:var(--ink);color:#fff;font:13px/1.35 Arial,sans-serif;padding:7px 10px}
+.tut{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.tut .play{flex:0 0 auto}
+.tut .txt{flex:1;min-width:210px}
+.tut .step{font-family:Arial,sans-serif;font-size:12px;color:var(--muted)}
+.tut .hint{color:var(--warn);font-size:14px;min-height:1.2em}
+.tut .hint.good{color:var(--green-ink)}
+.tut .tclues{font-size:14px;margin-top:6px}
+.tut .tclues div{padding:3px 4px;cursor:pointer}
+.tut .tclues div.sel{background:var(--sel)}
+.tut .tclues div.done{color:var(--muted)}
+.result .big{font-family:Arial,sans-serif;font-size:30px;font-weight:900;margin:4px 0}
+pre.share{background:#fff;border:1px solid var(--line);padding:8px 10px;margin:8px 0;font:14px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.answers{columns:2;font-size:14px;margin:8px 0}
+.small{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;font-family:Arial,sans-serif;font-size:14px;z-index:60;max-width:90%;text-align:center}
+@media (max-width:820px){main{flex-direction:column;align-items:center;gap:12px}.clues{width:calc(var(--t)*var(--n) + 2*var(--a) + 4px);gap:14px}.clues li{font-size:14px}}
+@media (max-width:600px){header{padding:6px 12px}.wordmark{font-size:19px}.date{order:3}.chip{padding:4px 8px}}
+@media (max-height:500px) and (orientation:landscape){
+ header{padding:3px 12px;gap:2px 10px}.wordmark{font-size:16px}.date{font-size:12px}.par{font-size:12px}.moves{font-size:13px}.iconbtn{width:28px;height:28px}.chip{padding:2px 8px;font-size:12px}
+ main{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"board bar" "board clues" "board ctrl";gap:4px 14px;padding:4px 12px;align-items:start;justify-content:stretch}
+ .play{display:contents}.boardhost{grid-area:board}.cluebar{grid-area:bar;width:auto;height:46px;font-size:14px}.controls{grid-area:ctrl;min-height:34px}.btn{padding:4px 14px;min-height:34px}
+ .clues{grid-area:clues;width:auto;max-height:calc(100vh - 140px);overflow:auto;gap:12px}.clues li{padding:2px 4px;font-size:13px}.clues h2{font-size:11px}
+ .tut .play{display:flex}}
+@media (max-height:500px){.tut .tclues{columns:2;font-size:12px}.card{padding:10px 14px}.card p{margin:3px 0;font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="wordmark">CROSSBIK’S</h1>
+  <div class="date" id="date"></div>
+  <div class="spacer"></div>
+  <div class="par term" id="par" tabindex="0" role="button" data-term="Par"></div>
+  <div class="moves term" id="moves" tabindex="0" role="button" data-term="Move"></div>
+  <div id="acct" hidden></div>
+  <button class="iconbtn" id="helpBtn" type="button" aria-label="How to play" title="How to play">?</button>
+</header>
+<div class="notice" id="notice" hidden></div>
+<div class="msg" id="msg">Loading today’s puzzle…</div>
+<main id="game" hidden>
+  <div class="play">
+    <div class="cluebar" id="cluebar" aria-live="polite"></div>
+    <div class="boardhost" id="boardHost"></div>
+    <div class="controls" id="controls">
+      <button class="btn" id="undoBtn" type="button">Undo</button>
+      <button class="btn" id="resetBtn" type="button">Reset</button>
+      <div class="status" id="status" role="status"></div>
+    </div>
+  </div>
+  <div class="clues">
+    <section><h2>Across</h2><ol id="across"></ol></section>
+    <section><h2>Down</h2><ol id="down"></ol></section>
+  </div>
+</main>
+
+<dialog id="help"><div class="card" id="helpCard"></div></dialog>
+<dialog id="tut"><div class="card" id="tutCard"></div></dialog>
+<dialog id="res"><div class="card result" id="resCard"></div></dialog>
+<div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>/*ENGINE*/</script>
+<script>/*SOLVER*/</script>
+<script>/*PRACTICE*/</script>
+<script>/*TEXT*/</script>
+<script>
+(function () {
+'use strict';
+const E = window.CrossbikEngine, S = window.CrossbikSolver, T = window.CrossbikText, PR = window.CrossbikPractice, L = T.L;
+const $ = id => document.getElementById(id);
+const SAVE_KEY = 'crossbix.save', SAVE_VERSION = 6, TUT_KEY = 'crossbix.tutorialSeen'; // bump SAVE_VERSION when rules, day data or the saved shape change
+const LEFT_LIMIT = 7; // "Moves left" reads "8+" past this
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage refused */ } } };
+const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } };
+let day = null, G = null, B = null, leftFn = null, leftStamp = 0, toastTimer = 0;
+const withNum = s => s; // slots already carry num and dir
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600); }
+const used = () => E.totalCost(G.hist, day.size, day.metric);
+const enumOf = s => { const d = (s.display || '').replace(/[^A-Za-z\s-]/g, ''); return d.split(/[\s-]+/).filter(Boolean).map(x => x.length).join(','); };
+const answerOf = (d, s) => s.cells.map(i => d.solution[i]).join('');
+
+// ---------- the board widget (used for today's board and the tutorial's practice board) ----------
+function Board(host, opts) {
+  const d = opts.day, n = d.size, sol = d.solution, slots = d.slots, nums = d.nums;
+  let g = opts.board, locked = false, selSlot = null, cursor = 0, lastArrow = null;
+  host.innerHTML = ''; host.style.setProperty('--n', n);
+  const wrap = document.createElement('div'); wrap.className = 'boardwrap'; host.appendChild(wrap);
+  const free = d.free, isFree = (axis, line) => E.isFree(free, axis, line);
+  const mkArrows = (axis, dir, glyph) => {
+    const el = document.createElement('div'); el.className = 'arrows' + (axis === 'r' ? ' v' : '');
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'arw'; b.dataset.axis = axis; b.dataset.line = i; b.dataset.dir = dir;
+      if (isFree(axis, i)) { b.textContent = glyph; b.setAttribute('aria-label', T.arrowLabel(axis, i, dir)); b.onclick = () => step(axis, i, dir, 'arrow'); }
+      else { b.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'; b.classList.add('lockd'); b.title = T.lockedTip(axis, i); b.setAttribute('aria-label', T.lockedTip(axis, i)); b.onclick = () => opts.onLocked && opts.onLocked(axis, i); }
+      el.appendChild(b);
+    }
+    return el;
+  };
+  const gap = () => document.createElement('div');
+  wrap.append(gap(), mkArrows('c', -1, '▲'), gap(), mkArrows('r', -1, '◀'));
+  const board = document.createElement('div'); board.className = 'board'; board.tabIndex = 0; board.setAttribute('aria-label', 'Crossbik’s board'); wrap.appendChild(board);
+  wrap.append(mkArrows('r', 1, '▶'), gap(), mkArrows('c', 1, '▼'), gap());
+  const Tpx = () => parseFloat(getComputedStyle(board).getPropertyValue('--t')) || 56;
+  const numEls = []; nums.forEach((v, i) => { if (!v) return; const e = document.createElement('div'); e.className = 'num'; e.textContent = v; e.dataset.i = i; board.appendChild(e); numEls.push(e); });
+  const cur = document.createElement('div'); cur.className = 'cursor'; board.appendChild(cur);
+  let tiles = [];
+  function render() {
+    const t = Tpx(); tiles.forEach(e => e.remove()); tiles = [];
+    const green = new Set(); slots.forEach(s => { if (E.slotDone(g, sol, s)) s.cells.forEach(c => green.add(c)); });
+    const selCells = new Set(selSlot ? selSlot.cells : []);
+    for (let i = 0; i < n * n; i++) {
+      const e = document.createElement('div'), ch = g[i];
+      e.className = 'tile' + (ch === '#' ? ' blk' : '') + (ch !== '#' && green.has(i) ? ' grn' : '') + (ch !== '#' && selCells.has(i) ? ' sel' : '');
+      e.textContent = ch === '#' ? '' : ch; e.dataset.i = i; e.style.left = (i % n) * t + 'px'; e.style.top = Math.floor(i / n) * t + 'px';
+      board.insertBefore(e, numEls[0] || cur); tiles.push(e);
+    }
+    numEls.forEach(e => { const i = +e.dataset.i; e.style.left = (i % n) * t + 'px'; e.style.top = Math.floor(i / n) * t + 'px'; e.classList.toggle('onblk', g[i] === '#'); });
+    cur.style.left = (cursor % n) * t + 'px'; cur.style.top = Math.floor(cursor / n) * t + 'px';
+    opts.onRender && opts.onRender();
+  }
+  function play(m) { // a move that passed the checks
+    g = E.apply(g, n, m); opts.onMove(m); render(); if (g === sol) { locked = true; opts.onWin && opts.onWin(); }
+  }
+  function tryMove(m, src) {
+    if (locked) return false;
+    if (!isFree(m.axis, m.line)) { opts.onLocked && opts.onLocked(m.axis, m.line); return false; }
+    const r = opts.check(m); if (!r.ok) { opts.onRefuse && opts.onRefuse(r, m); return false; }
+    const now = Date.now();
+    if (src === 'arrow' && opts.canMerge() && lastArrow && lastArrow.axis === m.axis && lastArrow.line === m.line && now - lastArrow.t < 600) {
+      g = E.apply(g, n, m); lastArrow.t = now; opts.onMerge(m); render(); if (g === sol) { locked = true; opts.onWin && opts.onWin(); } return true;
+    }
+    play(m); lastArrow = src === 'arrow' ? { axis: m.axis, line: m.line, t: now } : null; return true;
+  }
+  function step(axis, line, dir, src) { tryMove({ axis, line, k: (dir + n) % n }, src); }
+  // drag: the first 8 px pick the axis, the line follows the pointer and wraps, on release it snaps to the nearest cell
+  let drag = null, strip = null;
+  board.addEventListener('pointerdown', e => { if (locked) return; const tEl = e.target.closest('.tile'); if (!tEl) return; try { board.setPointerCapture(e.pointerId); } catch (x) { /* synthetic */ } drag = { x: e.clientX, y: e.clientY, i: +tEl.dataset.i, axis: null, off: 0 }; });
+  board.addEventListener('pointermove', e => {
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.hypot(dx, dy) < 8) return;
+      const ax = Math.abs(dx) > Math.abs(dy) ? 'r' : 'c', ln = ax === 'r' ? Math.floor(drag.i / n) : drag.i % n;
+      if (!isFree(ax, ln)) { opts.onLocked && opts.onLocked(ax, ln); drag = null; return; }
+      drag.axis = ax; buildStrip();
+    }
+    drag.off = drag.axis === 'r' ? dx : dy; moveStrip();
+  });
+  const endDrag = () => {
+    if (!drag) return; const dr = drag; drag = null;
+    if (!dr.axis) { tapCell(dr.i); return; }
+    const t = Tpx(), k = ((Math.round(dr.off / t) % n) + n) % n; clearStrip();
+    if (k === 0) { render(); return; }
+    const line = dr.axis === 'r' ? Math.floor(dr.i / n) : dr.i % n;
+    if (!tryMove({ axis: dr.axis, line, k }, 'drag')) render();
+  };
+  board.addEventListener('pointerup', endDrag); board.addEventListener('pointercancel', endDrag);
+  function buildStrip() {
+    const t = Tpx(), line = drag.axis === 'r' ? Math.floor(drag.i / n) : drag.i % n; strip = [];
+    const idx = []; for (let j = 0; j < n; j++) idx.push(drag.axis === 'r' ? line * n + j : j * n + line);
+    idx.forEach(p => { tiles[p].style.visibility = 'hidden'; });
+    for (let rep = -1; rep <= 1; rep++) idx.forEach((p, j) => { const e = tiles[p].cloneNode(true); e.style.visibility = 'visible'; e.style.cursor = 'grabbing'; const pos = (j + rep * n) * t; if (drag.axis === 'r') e.style.left = pos + 'px'; else e.style.top = pos + 'px'; board.insertBefore(e, numEls[0] || cur); strip.push(e); });
+  }
+  const moveStrip = () => { strip && strip.forEach(e => { e.style.transform = drag.axis === 'r' ? 'translateX(' + drag.off + 'px)' : 'translateY(' + drag.off + 'px)'; }); };
+  const clearStrip = () => { strip && strip.forEach(e => e.remove()); strip = null; };
+  const slotsAt = i => slots.filter(s => s.cells.includes(i));
+  function tapCell(i) { cursor = i; const ss = slotsAt(i); if (!ss.length) { render(); return; } let nxt = ss[0]; if (selSlot && ss.includes(selSlot) && ss.length > 1) nxt = ss.find(s => s !== selSlot); select(nxt); }
+  function select(s) { selSlot = s; render(); opts.onSelect && opts.onSelect(s); }
+  board.addEventListener('keydown', e => {
+    const map = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }, v = map[e.key]; if (!v) return; e.preventDefault();
+    const r = Math.floor(cursor / n), c = cursor % n;
+    if (e.shiftKey) {
+      const ax = v[0] === 0 ? 'r' : 'c', ln = ax === 'r' ? r : c;
+      if (!isFree(ax, ln)) { opts.onLocked && opts.onLocked(ax, ln); return; }
+      const ok = ax === 'r' ? tryMove({ axis: 'r', line: r, k: (v[1] + n) % n }, 'key') : tryMove({ axis: 'c', line: c, k: (v[0] + n) % n }, 'key');
+      if (ok) { cursor = ((r + v[0] + n) % n) * n + (c + v[1] + n) % n; render(); }
+    } else { cursor = ((r + v[0] + n) % n) * n + (c + v[1] + n) % n; render(); }
+  });
+  render();
+  return { get board() { return g; }, set board(v) { g = v; render(); }, select, render, lock() { locked = true; }, get locked() { return locked; },
+    undo(m) { g = E.apply(g, n, E.inverse(m, n)); lastArrow = null; render(); },
+    reset(start) { g = start; locked = false; lastArrow = null; render(); },
+    solve() { g = sol; locked = true; render(); }, get selSlot() { return selSlot; }, tryMove };
+}
+
+// ---------- fitting the board to the screen ----------
+function fit() {
+  if (!day) return;
+  const n = day.size, st = document.documentElement.style, land = innerHeight <= 500 && innerWidth > innerHeight, wide = innerWidth > 820 && !land;
+  const a = land ? 28 : 34; st.setProperty('--a', a + 'px'); st.setProperty('--n', n);
+  let wb;
+  if (land) wb = Math.floor((innerWidth - 24 - 14 - 2 * a - 4 - 250) / n);
+  else if (wide) wb = Math.floor((innerWidth - 32 - 28 - 2 * a - 4 - 440) / n);
+  else wb = Math.floor((innerWidth - 24 - 2 * a - 4) / n);
+  const tmax = 84, tmin = 24;
+  for (let t = Math.max(tmin, Math.min(tmax, wb)); t >= tmin; t--) {
+    st.setProperty('--t', t + 'px');
+    const bottom = land ? $('boardHost').getBoundingClientRect().bottom : $('controls').getBoundingClientRect().bottom;
+    if (bottom <= innerHeight - 6) break;
+  }
+  B && B.render();
+}
+
+// ---------- today's game ----------
+function fresh() { return { v: SAVE_VERSION, date: day.date, board: day.start, hist: [], won: false, done: null }; }
+function persist() { store.set(SAVE_KEY, G); }
+function start(p) {
+  day = p; window.__crossbixToday = () => day.date;
+  const s = store.get(SAVE_KEY); G = fresh();
+  if (s && s.v !== SAVE_VERSION) { $('notice').textContent = T.savedOld; $('notice').hidden = false; store.set(SAVE_KEY, null); }
+  else if (s && s.date === day.date && typeof s.board === 'string' && s.board.length === day.size * day.size && Array.isArray(s.hist)) G = s;
+  if (G.board === day.solution) { G.won = true; G.done = G.done || { moves: used() }; }
+  $('msg').hidden = true; $('game').hidden = false;
+  $('date').textContent = T.dateTop(day.date) + ' · #' + day.number;
+  if (day.metric === 'slides') leftFn = S.movesLeft(day);
+  B = Board($('boardHost'), {
+    day, board: G.board,
+    check: m => E.check(day, used(), m),
+    onLocked: (axis, line) => toast(T.locked(axis, line)),
+    onRefuse: r => toast(T.refusal(r)),
+    canMerge: () => day.metric === 'slides' && G.hist.length > 0,
+    onMove: m => { G.hist.push(m); G.board = B.board === undefined ? G.board : G.board; },
+    onMerge: m => { const last = G.hist[G.hist.length - 1]; last.k = (last.k + m.k) % day.size; if (last.k === 0) G.hist.pop(); },
+    onSelect: () => showClue(), onRender: () => { if (B) { G.board = B.board; if (!G.won) persist(); } updateUI(); },
+    onWin: () => { G.won = true; G.board = day.solution; G.done = { moves: used() }; persist(); setTimeout(finish, 350); },
+  });
+  if (G.won) B.lock();
+  buildClueLists(); B.select(day.slots[0]); fit();
+  if (window.CrossbikAccount) { window.CrossbikAccount.mountAccountChip($('acct')); window.CrossbikAccount.onAccountResults(adoptRemote); adoptRemote(); }
+  if (G.won) showResult(); else if (!store.get(TUT_KEY)) openTutorial(0);
+}
+function buildClueLists() {
+  for (const dir of ['A', 'D']) {
+    const ol = $(dir === 'A' ? 'across' : 'down'); ol.innerHTML = '';
+    day.slots.filter(s => s.dir === dir).forEach(s => {
+      const li = document.createElement('li'); li.dataset.num = s.num; li.dataset.dir = s.dir;
+      li.innerHTML = '<b>' + s.num + '</b><span></span>'; li.lastChild.textContent = s.clue + ' (' + enumOf(s) + ')';
+      li.onclick = () => B.select(s); s.li = li; ol.appendChild(li);
+    });
+  }
+}
+function showClue() {
+  const s = B.selSlot; if (!s) return;
+  $('cluebar').innerHTML = '<b></b><span></span>'; $('cluebar').firstChild.textContent = T.clueLabel(s); $('cluebar').lastChild.textContent = s.clue + ' (' + enumOf(s) + ')';
+}
+function showTop() {
+  const par = $('par'), mv = $('moves');
+  mv.textContent = T.topMoves(used(), day); mv.dataset.term = 'Move';
+  if (day.metric !== 'slides') { par.textContent = T.topPar(day); par.dataset.term = day.limit != null ? 'Move limit' : 'Par'; return; }
+  par.dataset.term = 'Moves left';
+  if (G.won) { par.textContent = T.movesLeft(0, LEFT_LIMIT); return; }
+  if (!G.hist.length) { par.textContent = T.movesLeft(day.par, LEFT_LIMIT); return; }
+  const board = B.board, stamp = ++leftStamp; par.textContent = T.movesLeft(0, LEFT_LIMIT).replace(/\d+$/, '…');
+  setTimeout(() => { if (stamp !== leftStamp) return; par.textContent = T.movesLeft(leftFn(board, LEFT_LIMIT), LEFT_LIMIT); }, 20);
+}
+let lastTopKey = null;
+function updateUI() {
+  if (!B || !day) return;
+  const key = B.board + '|' + G.won + '|' + G.hist.length; if (key !== lastTopKey) { lastTopKey = key; showTop(); }
+  const u = $('undoBtn'), r = $('resetBtn');
+  u.disabled = !G.hist.length || G.won; u.title = T.undoWhy(G.hist.length > 0, G.won); u.setAttribute('aria-label', u.disabled ? 'Undo. ' + u.title : 'Undo');
+  r.disabled = !G.hist.length || G.won; r.title = T.resetWhy(G.hist.length > 0, G.won); r.setAttribute('aria-label', r.disabled ? 'Reset. ' + r.title : 'Reset');
+  day.slots.forEach(s => { if (!s.li) return; s.li.classList.toggle('done', E.slotDone(B.board, day.solution, s)); s.li.classList.toggle('sel', B.selSlot === s); });
+  const s = B.selSlot; if (s) $('cluebar').classList.toggle('done', E.slotDone(B.board, day.solution, s));
+  $('status').textContent = !G.won && day.limit != null && used() >= day.limit ? T.noMovesLeft : '';
+}
+$('undoBtn').onclick = () => { if (!G.hist.length || G.won) return; const m = G.hist.pop(); B.undo(m); persist(); };
+$('resetBtn').onclick = () => { if (G.won) return; G.hist = []; B.reset(day.start); persist(); };
+
+// ---------- the result ----------
+function finish() {
+  const moves = used(), share = T.share(day.date, moves, day.par);
+  if (window.CrossbikAccount) window.CrossbikAccount.finishDay(day.date, { moves, par: day.par }, share);
+  showResult();
+}
+function showResult() {
+  const moves = G.done ? G.done.moves : used(), r = T.resultText(moves, day.par), share = T.share(day.date, moves, day.par);
+  const now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  $('resCard').innerHTML = '<h2></h2><div class="big" id="resHead"></div><p id="resLine"></p><pre class="share" id="shareTxt"></pre><p><b>' + T.answersTitle + '</b></p><div class="answers" id="resAnswers"></div>' +
+    '<div class="row"><button class="btn primary" id="shareBtn" type="button"></button><button class="btn" id="resClose" type="button"></button></div><p class="small" id="next"></p>';
+  $('resCard').querySelector('h2').textContent = T.NAME + ' #' + day.number;
+  $('resHead').textContent = r.big; $('resLine').textContent = r.line; $('shareTxt').textContent = share;
+  $('resAnswers').innerHTML = day.slots.map(s => '<div><b>' + s.num + (s.dir === 'A' ? 'A' : 'D') + '</b> <span></span></div>').join('');
+  $('resAnswers').querySelectorAll('span').forEach((el, i) => { el.textContent = (day.slots[i].display || answerOf(day, day.slots[i])).toUpperCase(); });
+  $('shareBtn').textContent = L.share; $('resClose').textContent = L.close; $('next').textContent = T.nextIn(Math.max(1, Math.round((mid - now) / 60000)));
+  $('shareBtn').onclick = async () => {
+    try { if (navigator.share) { await navigator.share({ text: share }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(share); $('shareBtn').textContent = L.copied; } catch (e) { /* the text is on screen to copy by hand */ }
+  };
+  $('resClose').onclick = () => $('res').close();
+  if (!$('res').open) $('res').showModal();
+}
+// Played on another device: the account holds today's result, so show it. There is no replay.
+function adoptRemote() {
+  if (!day || G.won || !window.CrossbikAccount) return;
+  const r = window.CrossbikAccount.loadResults()[day.date]; if (!r) return;
+  G = { ...fresh(), board: day.solution, won: true, done: { moves: r.moves }, hist: [] };
+  persist(); B.solve(); showResult();
+}
+
+// ---------- help, terms and tooltips ----------
+const termNames = () => T.TERMS.flatMap(([a]) => a.split(' / '));
+function withTerms(text) {
+  let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  for (const name of [...termNames()].sort((a, b) => b.length - a.length)) {
+    const re = new RegExp('(^|[^\\w>])(' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![\\w<])', 'i');
+    html = html.replace(re, (m, pre, hit) => pre + '<span class="term" tabindex="0" role="button" data-term="' + name + '">' + hit + '</span>');
+  }
+  return html;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('.term'), tip = $('tip');
+  if (!t) { tip.hidden = true; return; }
+  const g = T.TERMS.find(x => x[0].split(' / ').includes(t.dataset.term)) || T.TERMS[0];
+  tip.textContent = g[0] + '. ' + g[1]; tip.hidden = false; (t.closest('dialog') || document.body).appendChild(tip);
+  const r = t.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - 270, r.left)) + 'px'; tip.style.top = Math.min(innerHeight - 90, r.bottom + 6) + 'px';
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('term')) { e.preventDefault(); e.target.click(); } });
+function openHelp() {
+  $('helpCard').innerHTML = '<button class="close" id="helpX" type="button" aria-label="Close">&times;</button><h2></h2><div class="tabs"><button class="on" id="tabRules" type="button"></button><button id="tabTerms" type="button"></button></div>' +
+    '<div id="paneRules"></div><div id="paneTerms" hidden></div>';
+  $('helpCard').querySelector('h2').textContent = L.how; $('tabRules').textContent = L.rules; $('tabTerms').textContent = L.terms;
+  $('paneRules').innerHTML = '<ol class="rules">' + T.RULES.map(r => '<li>' + withTerms(r) + '</li>').join('') + '</ol><p>' + withTerms(T.weekLine) + '</p><p class="small">' + T.onlyToday + '</p><p><button class="btn primary" id="replayTut" type="button"></button></p>';
+  $('replayTut').textContent = L.tutorial;
+  $('paneTerms').innerHTML = '<table class="terms">' + T.TERMS.map(([a, b]) => '<tr><td></td><td></td></tr>').join('') + '</table>';
+  $('paneTerms').querySelectorAll('tr').forEach((tr, i) => { tr.children[0].textContent = T.TERMS[i][0]; tr.children[1].textContent = T.TERMS[i][1]; });
+  const tab = which => { $('tabRules').classList.toggle('on', which === 'rules'); $('tabTerms').classList.toggle('on', which === 'terms'); $('paneRules').hidden = which !== 'rules'; $('paneTerms').hidden = which !== 'terms'; };
+  $('tabRules').onclick = () => tab('rules'); $('tabTerms').onclick = () => tab('terms');
+  $('helpX').onclick = () => $('help').close(); $('replayTut').onclick = () => { $('help').close(); openTutorial(0); };
+  if (!$('help').open) $('help').showModal();
+}
+$('helpBtn').onclick = openHelp;
+document.addEventListener('click', e => { if (e.target.tagName === 'DIALOG') e.target.close(); });
+
+// ---------- tutorial: a 4x4 practice board on the same engine and widget ----------
+let tb = null, tStep = 0, tMoves = 0, tPages = null, tDay = null;
+function openTutorial(first) {
+  tDay = PR.build(); tPages = T.tutorial(PR.facts()); tStep = first; tMoves = 0;
+  $('tutCard').innerHTML = '<button class="close" id="tutX" type="button" aria-label="Close">&times;</button><div class="tut"><div class="play"><div id="tutBoard"></div></div><div class="txt"><div class="step" id="tutStep"></div><h2 id="tutTitle"></h2><p id="tutText"></p><div class="hint" id="tutHint" role="status"></div><div class="tclues" id="tutClues"></div><p><button class="btn primary" id="tutNext" type="button"></button></p></div></div>';
+  const t = innerHeight <= 500 ? 36 : 46;
+  tb = Board($('tutBoard'), { day: tDay, board: tDay.start,
+    check: m => ({ ok: true, cost: 1 }), onLocked: (axis, line) => { setHint(T.locked(axis, line), false); },
+    canMerge: () => false, onMove: m => tutMove(m), onMerge: () => {}, onSelect: s => tutSelect(s), onRender: () => tutClues() });
+  $('tutBoard').style.setProperty('--t', t + 'px'); $('tutBoard').style.setProperty('--a', '26px'); tb.render();
+  $('tutX').onclick = closeTut; $('tutNext').onclick = () => { if (tPages[tStep].last) { closeTut(); return; } tStep++; showStep(); };
+  showStep(); if (!$('tut').open) $('tut').showModal();
+}
+function closeTut() { $('tut').close(); store.set(TUT_KEY, true); }
+$('tut').addEventListener('cancel', () => store.set(TUT_KEY, true));
+function setHint(txt, good) { const h = $('tutHint'); if (!h) return; h.textContent = txt; h.classList.toggle('good', !!good); }
+function tutClues() {
+  if (!tb) return; const host = $('tutClues'); if (!host) return;
+  host.innerHTML = tDay.slots.map((s, i) => '<div data-s="' + i + '" class="' + (E.slotDone(tb.board, tDay.solution, s) ? 'done' : '') + (tb.selSlot === s ? ' sel' : '') + '"><b></b> <span></span></div>').join('');
+  host.querySelectorAll('[data-s]').forEach(el => { const s = tDay.slots[+el.dataset.s]; el.firstChild.textContent = T.clueLabel(s); el.lastChild.textContent = s.clue + ' (' + enumOf(s) + ')'; el.onclick = () => tb.select(s); });
+}
+function showStep() {
+  const s = tPages[tStep], last = !!s.last;
+  $('tutStep').textContent = T.tutStepLabel(tStep + 1, tPages.length); $('tutTitle').textContent = s.title;
+  $('tutText').innerHTML = withTerms(last ? T.tutorialEnd(tMoves, tDay.par) : s.text); setHint('', false);
+  $('tutNext').hidden = !s.next && !last; $('tutNext').textContent = last ? L.play : L.next;
+}
+function tutSelect(sl) { const s = tPages[tStep]; if (s.want === 'select' && sl.num === T.FIRST_CLUE.num && sl.dir === T.FIRST_CLUE.dir) { tStep++; showStep(); } }
+function tutMove(m) {
+  const s = tPages[tStep], w = s.want;
+  if (w && typeof w === 'object' && m.axis === w.axis && m.line === w.line && m.k === w.k) {
+    tMoves++; if (s.after) { tStep++; showStep(); setHint(s.after, true); } else { tStep++; showStep(); }
+  } else { setTimeout(() => { tb.undo(m); }, 250); setHint(w && typeof w === 'object' ? T.tutNotThat(s.text) : T.tutReadFirst, false); }
+}
+
+// ---------- start up: the server picks the day ----------
+addEventListener('resize', fit);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+(async () => {
+  const msg = k => { const m = T.noPuzzle[k]; $('msg').textContent = typeof m === 'function' ? m(k.first) : (m || T.noPuzzle.error); $('msg').hidden = false; $('game').hidden = true; };
+  let d = null;
+  try { const a = await fetch('/api/day?tz=' + encodeURIComponent(myTz()), { cache: 'no-store' }); if (a.ok) d = await a.json(); } catch (e) { /* offline */ }
+  if (!d) return msg('error');
+  if (d.status !== 'ok') {
+    if (window.CrossbikAccount) { $('acct').hidden = false; window.CrossbikAccount.mountAccountChip($('acct')); }
+    if (d.status === 'before' && d.first) { $('msg').textContent = T.noPuzzle.before(d.first); $('msg').hidden = false; $('game').hidden = true; return; }
+    return msg(d.status);
+  }
+  start(d.puzzle);
+})();
+window.__cb = { get state() { return { G, day, B }; }, E, S, T, PR };
+})();
+</script>
+<script src="/account.js" defer></script>
+</body>
+</html>
