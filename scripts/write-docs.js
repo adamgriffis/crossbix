@@ -19,6 +19,22 @@ t += `| kept | ${log.length} | ${pct(log.length)} |\n\n## Candidates per kept da
 for (const w of order) { const a = (byDay[w] || []).map(x => x.attempts); t += `| ${names[w]} | ${a.length} | ${mean(a).toFixed(1)} | ${Math.max(...a)} |\n`; }
 t += `\nThe 6x6 days cost the most because a 6x6 needs six to eight black squares and a six-letter fill with every crossing a real word.\n\n## The ramp, by weekday\n\n| Day | Board | Metric | Par | Free lines | Tiles out of place | Words green at start |\n| --- | --- | --- | ---: | ---: | ---: | ---: |\n`;
 for (const w of order) { const a = shipped[w], d0 = a[0]; t += `| ${names[w]} | ${d0.size}x${d0.size} | ${d0.metric} | ${d0.par} | ${mean(a.map(d => d.free.r.length + d.free.c.length)).toFixed(1)} | ${(100 * mean(a.map(out))).toFixed(0)}% | ${(100 * mean(a.map(green))).toFixed(0)}% |\n`; }
-t += `\nDifficulty rises with par: 2, 3, 4 slides, then 5, 7, 9, 11 squares. Par is checked in \`tests/data.test.js\` and \`tests/slow.js\`. The other columns move with the generator's checks, not with a rule, so they are not monotonic and are not a difficulty claim.\n\n## Random-player win rate by weekday\n\nA random bot plays the first 120 days under the page's rules (legal moves only, the day's limit, six drags on a slide day, 300 games a day, seed 11). It is a sanity check on the slide days. On the step days it almost never wins, so it cannot rank them. No human playtest has been done: the human difficulty of every day is unverified.\n\n| Day | Win rate |\n| --- | ---: |\n`;
+t += `\nDifficulty rises with par: ${E.SLIDE_DAYS.map(d => E.WEEK[d].par).join(', ')} slides, then ${E.STEP_DAYS.map(d => E.WEEK[d].par).join(', ')} squares. Par is checked in \`tests/data.test.js\` and \`tests/slow.js\`. The other columns move with the generator's checks, not with a rule, so they are not monotonic and are not a difficulty claim.\n\n## Random-player win rate by weekday\n\nA random bot plays the first 120 days under the page's rules (legal moves only, six drags on a slide day, par plus one square on a step day, 300 games a day, seed 11). It is a sanity check on the slide days. On the step days it almost never wins, so it cannot rank them. No human playtest has been done: the human difficulty of every day is unverified.\n\n| Day | Win rate |\n| --- | ---: |\n`;
 for (const w of order) t += `| ${names[w]} | ${(sim[w].rate * 100).toFixed(2)}% |\n`;
+t += `\n## Thursday difficulty (2026-12-17)
+
+The launch Thursday (par 5, three or four lines moved one or two squares each) played easier than Wednesday. Measure: the number of boards
+a player can reach within par of the start over the free lines, median of the first eight weeks.
+
+| Day | Before | After |
+| --- | ---: | ---: |
+| Wednesday (4 slides) | 15,518 | 15,518 |
+| Thursday | 6,702 (par 5) | 32,443 (par 6, four lines) |
+| Friday (par 7, 6x6) | 33,797 | 33,797 |
+
+Candidates tried on eight Thursdays: par 6 with five lines (177,500) and par 7 with five lines (1,147,401). Both are well above Friday, so
+Thursday would have been harder than Friday. Par 6 with exactly four lines puts Thursday above Wednesday and level with Friday, which is a
+bigger board. Every Thursday from 2026-12-17 on was rescrambled with \`node scripts/redo.js --weekday 4 --rescramble\`: the solved grids and
+clues are unchanged. \`tests/data.test.js\` checks that Thursday has more to search than Wednesday. No human playtest yet.
+`;
 if (process.argv.includes('--write-docs')) { fs.mkdirSync(path.join(__dirname, '../docs'), { recursive: true }); fs.writeFileSync(path.join(__dirname, '../docs/tuning.md'), t); console.log('wrote docs/tuning.md'); } else console.log(t);

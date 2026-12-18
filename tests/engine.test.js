@@ -2,7 +2,7 @@
 const { test, done, assert, eq, days, provable } = require('./lib.js');
 const E = require('../src/engine.js'), S = require('../src/solver.js');
 const D = days();
-const dayOf = d => ({ size: d.size, metric: d.metric, limit: d.limit, free: d.free, solution: d.solution });
+const dayOf = d => ({ size: d.size, metric: d.metric, free: d.free, solution: d.solution });
 
 // The distance the page would show, by brute force: breadth-first over the free lines, one move or one square at a time.
 function bfs(day, from, cap) {
@@ -32,25 +32,24 @@ test('slots and numbers come from the solved grid', () => {
 test('slide days cost one per drag, step days cost the squares moved the short way round', () => {
   eq(E.cost({ axis: 'r', line: 0, k: 3 }, 5, 'slides'), 1); eq(E.cost({ axis: 'r', line: 0, k: 3 }, 5, 'steps'), 2); eq(E.cost({ axis: 'r', line: 0, k: 4 }, 6, 'steps'), 2); eq(E.cost({ axis: 'c', line: 1, k: 3 }, 6, 'steps'), 3);
 });
-test('the week table: par, limit and black squares by weekday', () => {
-  const w = E.WEEK; eq([1, 2, 3].map(i => w[i].par), [2, 3, 4]); eq([4, 5, 6, 0].map(i => w[i].par), [5, 7, 9, 11]);
-  eq([1, 2, 3].map(i => E.limitOf(w[i])), [null, null, null]); eq([4, 5, 6, 0].map(i => E.limitOf(w[i])), [6, 8, 10, 12]);
+test('the week table: par, lines and black squares by weekday; no move limit', () => {
+  const w = E.WEEK; eq([1, 2, 3].map(i => w[i].par), [2, 3, 4]); eq([4, 5, 6, 0].map(i => w[i].par), [6, 7, 9, 11]);
+  eq(w[4].lines, 4, 'Thursday moves four lines, as many as Wednesday'); assert(!('limitOf' in E) && !('LIMIT_ABOVE_PAR' in E));
   for (const i of [1, 2, 3]) eq(w[i].metric, 'slides'); for (const i of [4, 5, 6, 0]) eq(w[i].metric, 'steps');
   eq(E.dayNumber('2026-12-17'), 1); eq(E.dateDow('2026-12-17'), 4);
 });
-test('check: locked lines say locked, the limit says too many or none left, and free lines pass', () => {
-  const d = D.find(x => x.metric === 'steps'), free = d.free, n = d.size;
-  const lockedLine = [...Array(n).keys()].find(i => !free.r.includes(i)); if (lockedLine !== undefined) eq(E.check(d, 0, { axis: 'r', line: lockedLine, k: 1 }).why, 'locked');
-  const m = { axis: 'r', line: free.r[0] ?? 0, k: 1 }; const mm = free.r.length ? m : { axis: 'c', line: free.c[0], k: 1 };
-  eq(E.check(d, 0, mm).ok, true); eq(E.check(d, d.limit, mm).why, 'none-left');
-  const two = { ...mm, k: 2 }; const r = E.check(d, d.limit - 1, two); eq(r.why, 'too-many'); eq(r.left, 1); eq(r.need, 2);
-  const s = D.find(x => x.metric === 'slides'); eq(E.check(s, 99, { axis: s.path[0].axis, line: s.path[0].line, k: 2 }).ok, true, 'slide days have no limit');
+test('check: locked lines say locked, and every move on a free line passes, however many moves came before', () => {
+  for (const d of D.filter(x => x.metric === 'steps').slice(0, 8)) { const free = d.free, n = d.size;
+    const lockedLine = [...Array(n).keys()].find(i => !free.r.includes(i)); if (lockedLine !== undefined) eq(E.check(d, { axis: 'r', line: lockedLine, k: 1 }).why, 'locked');
+    const a = free.r.length ? { axis: 'r', line: free.r[0] } : { axis: 'c', line: free.c[0] };
+    let g = d.start; for (let i = 0; i < d.par * 4; i++) { const m = { ...a, k: 1 + (i % (n - 1)) }; const r = E.check(d, m); eq(r.ok, true, d.date + ' move ' + i); eq(r.cost, E.cost(m, n, d.metric)); g = E.apply(g, n, m); }
+  }
 });
 test('legalMoves lists exactly the moves check allows', () => {
-  for (const d of D.filter((_, i) => i % 9 === 0)) for (const used of [0, Math.max(0, (d.limit || 3) - 2), d.limit || 0]) {
-    const legal = new Set(E.legalMoves(d, used).map(m => JSON.stringify(m))), all = new Set();
-    for (const axis of ['r', 'c']) for (let line = 0; line < d.size; line++) for (let k = 1; k < d.size; k++) { const m = { axis, line, k }; if (E.check(d, used, m).ok) all.add(JSON.stringify(m)); }
-    eq([...legal].sort(), [...all].sort(), d.date + ' used ' + used);
+  for (const d of D.filter((_, i) => i % 9 === 0)) {
+    const legal = new Set(E.legalMoves(d).map(m => JSON.stringify(m))), all = new Set();
+    for (const axis of ['r', 'c']) for (let line = 0; line < d.size; line++) for (let k = 1; k < d.size; k++) { const m = { axis, line, k }; if (E.check(d, m).ok) all.add(JSON.stringify(m)); }
+    eq([...legal].sort(), [...all].sort(), d.date); eq(legal.size, (d.free.r.length + d.free.c.length) * (d.size - 1), d.date + ' every k on every free line');
   }
 });
 test('free lines are the lines the stored shortest solution uses', () => { for (const d of D) eq(E.freeLines(d.path), d.free, d.date); });

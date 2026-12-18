@@ -69,7 +69,7 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
       if (d !== sunday && !['1366x768', 'phone landscape', 'phone portrait'].includes(name)) continue;
       await atest(`layout ${name} ${d.date} (${E.DOW[dow(d)]}, ${d.size}x${d.size}): the board, arrows, clue bar, Undo and Reset fit, nothing overlaps, arrows are tappable`, async () => {
         const p = await page(w, h, { touch }); await open(p, d); await checkLayout(p, name, w, h, 'start', d.size);
-        if (d.limit) { const a = anyFree(d); for (let i = 0; i < d.limit; i++) await moveOn(p, { ...a, k: i % 2 ? d.size - 1 : 1 }); assert((await p.textContent('#status')).includes(T.noMovesLeft), 'status shows the limit'); await checkLayout(p, name, w, h, 'at the limit', d.size); }
+        if (d.metric === 'steps') { const a = anyFree(d); for (let i = 0; i < d.par + 2; i++) assert(await moveOn(p, { ...a, k: i % 2 ? d.size - 1 : 1 })); await checkLayout(p, name, w, h, 'past par', d.size); }
         else { await moveOn(p, { ...anyFree(d), k: 1 }); await checkLayout(p, name, w, h, 'after a move', d.size); }
         assert(!p.errs.length, p.errs.join('; ')); await p.ctx.close();
       });
@@ -97,15 +97,15 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
       const p = await page(1366, 768, { seen: false }); await open(p, monday); await p.waitForSelector('#tut[open]'); await p.click('#tutNext'); await p.click('#tutBoard .arw[data-axis="r"][data-line="3"][data-dir="1"]');
       eq(await p.textContent('#tutHint'), T.tutReadFirst); await p.keyboard.press('Escape'); assert(!(await p.$('#tut[open]'))); await p.reload(); await p.waitForSelector('#boardHost .tile'); assert(!(await p.$('#tut[open]'))); await p.ctx.close();
     });
-    await atest('How to play lists every rule and defines every term; tapping an underlined word opens its line; Move limit says Thursday to Sunday', async () => {
+    await atest('How to play lists every rule and defines every term; tapping an underlined word opens its line; nothing mentions a move limit', async () => {
       const p = await page(1366, 768); await open(p, thursday); await p.click('#helpBtn'); await p.waitForSelector('#help[open]');
       eq(await p.$$eval('#paneRules ol li', e => e.map(x => x.textContent)), T.RULES); await p.click('#tabTerms'); eq(await p.$$eval('#paneTerms td:first-child', e => e.map(x => x.textContent)), T.TERMS.map(g => g[0]));
-      assert(T.TERMS.find(g => g[0] === 'Move limit')[1].includes('Thursday to Sunday')); assert(!(await p.textContent('#paneTerms')).includes('Saturday and Sunday only'));
+      assert(!/limit/i.test(await p.textContent('#paneTerms'))); await p.click('#tabRules'); assert(!/limit/i.test(await p.textContent('#paneRules')));
       await p.click('#tabRules'); const term = await p.$eval('#paneRules .term', e => e.dataset.term); await p.click('#paneRules .term'); const g = T.TERMS.find(x => x[0].split(' / ').includes(term)); assert((await p.textContent('#tip')).startsWith(g[0] + '. ' + g[1]), 'the tip is the glossary line'); await p.click('#helpX'); assert(!(await p.$('#help[open]'))); assert(!p.errs.length, p.errs.join('; ')); await p.ctx.close();
     });
-    await atest('the top bar tells the truth: par and limit on step days, a live Moves left on slide days from the solver', async () => {
-      let p = await page(1366, 768); await open(p, thursday); eq(await p.textContent('#par'), T.topPar(thursday)); eq(await p.textContent('#moves'), T.topMoves(0, thursday));
-      await playMove(p, thursday, thursday.path[0]); eq(await p.textContent('#moves'), T.topMoves(E.cost(thursday.path[0], 5, 'steps'), thursday)); await p.ctx.close();
+    await atest('the top bar tells the truth: par and moves used on step days, a live Moves left on slide days from the solver', async () => {
+      let p = await page(1366, 768); await open(p, thursday); eq(await p.textContent('#par'), T.topPar(thursday)); eq(await p.textContent('#moves'), T.topMoves(0));
+      await playMove(p, thursday, thursday.path[0]); eq(await p.textContent('#moves'), T.topMoves(E.cost(thursday.path[0], 5, 'steps'))); await p.ctx.close();
       for (const d of [monday, tuesday, D.find(x => dow(x) === 3)]) { p = await page(1366, 768); await open(p, d); eq(await p.textContent('#par'), T.movesLeft(d.par, 7)); const left = S.movesLeft(d);
         let g = d.start, rest = d.par; for (const m of d.path) { await playMove(p, d, m); g = E.apply(g, d.size, m); rest--; await p.waitForFunction(t => document.getElementById('par').textContent === t, T.movesLeft(left(g, 7), 7)); eq(left(g, 7), rest); }
         await p.ctx.close(); }
@@ -113,14 +113,14 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
     await atest('a wrong move shows Moves left going up, and Undo brings the count and the board back', async () => {
       const d = monday, p = await page(1366, 768); await open(p, d); const a = anyFree(d); const bad = { ...a, k: 2 };
       const after = E.apply(d.start, d.size, bad), want = S.movesLeft(d)(after, 7); await moveOn(p, bad); await p.waitForFunction(t => document.getElementById('par').textContent === t, T.movesLeft(want, 7));
-      eq(await p.textContent('#moves'), T.topMoves(1, d)); await p.click('#undoBtn'); eq(await boardOf(p), d.start); eq(await p.textContent('#par'), T.movesLeft(d.par, 7)); eq(await p.textContent('#moves'), T.topMoves(0, d)); await p.ctx.close();
+      eq(await p.textContent('#moves'), T.topMoves(1)); await p.click('#undoBtn'); eq(await boardOf(p), d.start); eq(await p.textContent('#par'), T.movesLeft(d.par, 7)); eq(await p.textContent('#moves'), T.topMoves(0)); await p.ctx.close();
     });
     await atest('Undo and Reset say why they are off, work when on, and are free', async () => {
       const d = thursday, p = await page(1366, 768); await open(p, d);
       eq(await p.isDisabled('#undoBtn'), true); eq(await p.getAttribute('#undoBtn', 'title'), T.undoWhy(false, false)); eq(await p.isDisabled('#resetBtn'), true); eq(await p.getAttribute('#resetBtn', 'title'), T.resetWhy(false, false));
       assert((await p.getAttribute('#undoBtn', 'aria-label')).includes(T.undoWhy(false, false)));
       await playMove(p, d, d.path[0]); await playMove(p, d, d.path[1]); eq(await p.isDisabled('#undoBtn'), false); await p.click('#undoBtn'); eq(await boardOf(p), E.apply(d.start, d.size, d.path[0]));
-      eq(await p.textContent('#moves'), T.topMoves(E.cost(d.path[0], d.size, d.metric), d)); await p.click('#resetBtn'); eq(await boardOf(p), d.start); eq(await p.textContent('#moves'), T.topMoves(0, d)); eq(await p.isDisabled('#undoBtn'), true); await p.ctx.close();
+      eq(await p.textContent('#moves'), T.topMoves(E.cost(d.path[0], d.size, d.metric))); await p.click('#resetBtn'); eq(await boardOf(p), d.start); eq(await p.textContent('#moves'), T.topMoves(0)); eq(await p.isDisabled('#undoBtn'), true); await p.ctx.close();
     });
     await atest('locked lines say so: the arrow shows a lock, a tap and a drag explain, and the board does not change', async () => {
       const d = sunday, p = await page(1366, 768); await open(p, d); const line = [...Array(d.size).keys()].find(i => !d.free.r.includes(i));
@@ -132,7 +132,7 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
       const d = monday, p = await page(1366, 768); await open(p, d); const m = d.path[0], t = await boxes(p, '#boardHost .tile'), n = d.size, i = m.axis === 'r' ? m.line * n : m.line, tile = t[i], tw = tile.w;
       const dx = m.axis === 'r' ? m.k * tw : 0, dy = m.axis === 'c' ? m.k * tw : 0, cx = tile.l + tw / 2, cy = tile.t + tw / 2;
       await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + dx / 2, cy + dy / 2, { steps: 4 }); await p.mouse.move(cx + dx, cy + dy, { steps: 4 }); await p.mouse.up();
-      eq(await boardOf(p), E.apply(d.start, n, m)); eq(await p.textContent('#moves'), T.topMoves(1, d)); await p.ctx.close();
+      eq(await boardOf(p), E.apply(d.start, n, m)); eq(await p.textContent('#moves'), T.topMoves(1)); await p.ctx.close();
     });
     await atest('the keyboard moves a free line with Shift and the arrow keys', async () => {
       const d = thursday, p = await page(1366, 768); await open(p, d); const a = anyFree(d); const start = a.axis === 'r' ? a.line * d.size : a.line;
@@ -140,12 +140,11 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
       for (let k = 0; k < 40; k++) { const cur = await p.evaluate(() => [...document.querySelectorAll('#boardHost .cursor')].map(e => [e.style.left, e.style.top])[0]); const t = parseFloat(await p.evaluate(() => getComputedStyle(document.querySelector('#boardHost .board')).getPropertyValue('--t'))) || 1; const c = Math.round(parseFloat(cur[0]) / t), r = Math.round(parseFloat(cur[1]) / t); if (a.axis === 'r' ? r === a.line : c === a.line) break; await p.keyboard.press(a.axis === 'r' ? 'ArrowDown' : 'ArrowRight'); }
       await p.keyboard.press(a.axis === 'r' ? 'Shift+ArrowRight' : 'Shift+ArrowDown'); eq(await boardOf(p), E.apply(d.start, d.size, { ...a, k: 1 })); await p.ctx.close();
     });
-    await atest('step days: the limit refuses a move that costs too much and one past the end, with the engine\'s own words', async () => {
-      const d = sunday, p = await page(1366, 768); await open(p, d); const a = anyFree(d);
-      for (let i = 0; i < d.limit - 1; i++) assert(await moveOn(p, { ...a, k: i % 2 ? d.size - 1 : 1 }));
-      eq(await moveOn(p, { ...a, k: 2 }), false); eq(await toast(p), T.refusal({ why: 'too-many', need: 2, left: 1 })); eq(await p.textContent('#moves'), T.topMoves(d.limit - 1, d));
-      assert(await moveOn(p, { ...a, k: 1 })); eq(await p.textContent('#status'), T.noMovesLeft); eq(await moveOn(p, { ...a, k: 1 }), false); eq(await toast(p), T.refusal({ why: 'none-left' }));
-      await p.click('#undoBtn'); eq(await p.textContent('#status'), ''); await p.ctx.close();
+    await atest('step days have no move limit: moves well past par still play and count, and Undo still works', async () => {
+      const d = sunday, p = await page(1366, 768); await open(p, d); const a = anyFree(d); let used = 0;
+      for (let i = 0; i < d.par * 2; i++) { const m = { ...a, k: i % 3 ? 1 : 2 }; assert(await moveOn(p, m), 'move ' + i); used += E.cost(m, d.size, d.metric); }
+      eq(await p.textContent('#moves'), T.topMoves(used)); eq(await p.textContent('#status'), ''); eq(await p.textContent('#par'), T.topPar(d));
+      await p.click('#undoBtn'); eq(await p.textContent('#moves'), T.topMoves(used - E.cost({ ...a, k: (d.par * 2 - 1) % 3 ? 1 : 2 }, d.size, d.metric))); await p.ctx.close();
     });
     await atest('solving in par shows Perfect, with a share card that has no timer, fact, letters or answers; a reload shows the same card with no replay', async () => {
       const d = thursday, p = await page(1366, 768); await open(p, d); await playPath(p, d); await p.waitForSelector('#res[open]');
@@ -188,7 +187,7 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
   if (run('saves')) {
     await atest('a game in progress resumes after a reload: the board, the moves and Undo', async () => {
       const d = sunday, p = await page(1366, 768); await open(p, d); await playPath(p, d, 3); const board = await boardOf(p), used = E.totalCost(d.path.slice(0, 3), d.size, d.metric);
-      await p.reload(); await p.waitForSelector('#boardHost .tile'); eq(await boardOf(p), board); eq(await p.textContent('#moves'), T.topMoves(used, d)); eq(await p.isDisabled('#undoBtn'), false);
+      await p.reload(); await p.waitForSelector('#boardHost .tile'); eq(await boardOf(p), board); eq(await p.textContent('#moves'), T.topMoves(used)); eq(await p.isDisabled('#undoBtn'), false);
       await p.click('#undoBtn'); assert((await boardOf(p)) !== board); assert(!(await p.$('#res[open]'))); await p.ctx.close();
     });
     await atest('an old save is discarded with a message, never resumed', async () => {

@@ -9,15 +9,17 @@ Live at https://crossbix.adamgriffis.me (folder and id `crossbix`).
 
 ## The week
 
-| Day | Board | Counting | Par | Limit |
-| --- | --- | --- | --- | --- |
-| Monday | 5x5 | each drag is one move, shown as a live "Moves left" | 2 | none |
-| Tuesday | 5x5 | same | 3 | none |
-| Wednesday | 5x5 | same | 4 | none |
-| Thursday | 5x5 | each square a line moves is one move | 5 | 6 |
-| Friday | 6x6 | same | 7 | 8 |
-| Saturday | 6x6 | same | 9 | 10 |
-| Sunday | 6x6 | same | 11 | 12 |
+| Day | Board | Counting | Par |
+| --- | --- | --- | --- |
+| Monday | 5x5 | each drag is one move, shown as a live "Moves left" | 2 |
+| Tuesday | 5x5 | same | 3 |
+| Wednesday | 5x5 | same | 4 |
+| Thursday | 5x5 | each square a line moves is one move; the scramble moves four lines | 6 |
+| Friday | 6x6 | same | 7 |
+| Saturday | 6x6 | same | 9 |
+| Sunday | 6x6 | same | 11 |
+
+There is no move limit on any day. Par is a target: going over it gives a lower result, never a locked board.
 
 Rows and columns that the shortest solution never uses are locked. Their arrows show a lock. Solving in par shows "Perfect".
 
@@ -51,7 +53,7 @@ Browser tests use Chromium at `CHROMIUM_PATH` (default `/opt/pw-browsers/chromiu
 
 ## How it is built
 
-- `src/engine.js`: the rules (moves, costs, locked lines, the limit). Pure functions. No DOM, no clock.
+- `src/engine.js`: the rules (moves, costs, locked lines). Pure functions. No DOM, no clock.
 - `src/solver.js`: the fewest-moves search (meet in the middle). The generator proves par with it, and the page uses the same code for "Moves left".
 - `src/gen.js`, `src/words.js`, `src/clues.js`: the generator. It builds the solved grid first (pattern, then fill), then scrambles it, then proves par, then runs the checks.
 - `src/days.js`, `api/day.js`: today's puzzle by the server clock. A day without checked clues is never served. The stored solution path is never sent.
@@ -62,7 +64,7 @@ Browser tests use Chromium at `CHROMIUM_PATH` (default `/opt/pw-browsers/chromiu
 
 ## Saves
 
-The page keeps one save in `localStorage` (`crossbix.save`, version 6). A game in progress resumes after a reload. A finished day shows the
+The page keeps one save in `localStorage` (`crossbix.save`, version 7). A game in progress resumes after a reload. A finished day shows the
 result and share card at once, with no replay. A save from another version is cleared, with a message. Signed-in players also keep the
 result in their account.
 
@@ -74,8 +76,8 @@ All 179 days have clues that pass the checks. The clues have had one reading pas
 ## Differences from the spec and mockup
 
 `docs/spec-notes.md` lists every difference and how it was settled. In short: the week shape follows the newest dated decision (slides on
-Monday to Wednesday, single-square moves with a limit on Thursday to Sunday), black-square counts follow the weekly table, patterns are not
-symmetric, up to 30% of words may start green, locked lines are the ones the shortest solution does not use, save version 6, no day
+Monday to Wednesday, single-square moves on Thursday to Sunday, no move limit), black-square counts follow the weekly table, patterns are not
+symmetric, up to 30% of words may start green, locked lines are the ones the shortest solution does not use, save version 7, no day
 picker, self-hosted fonts only, and the share card ends with the game's address.
 
 ## Third-party material

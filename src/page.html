@@ -177,7 +177,7 @@ pre.share{background:var(--tile);border:1px solid var(--line);padding:8px 10px;m
 'use strict';
 const E = window.CrossbikEngine, S = window.CrossbikSolver, T = window.CrossbikText, PR = window.CrossbikPractice, L = T.L;
 const $ = id => document.getElementById(id);
-const SAVE_KEY = 'crossbix.save', SAVE_VERSION = 6, TUT_KEY = 'crossbix.tutorialSeen'; // bump SAVE_VERSION when rules, day data or the saved shape change
+const SAVE_KEY = 'crossbix.save', SAVE_VERSION = 7, TUT_KEY = 'crossbix.tutorialSeen'; // bump SAVE_VERSION when rules, day data or the saved shape change
 const LEFT_LIMIT = 7; // "Moves left" reads "8+" past this
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage refused */ } } };
 const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } };
@@ -237,7 +237,7 @@ function Board(host, opts) {
   function tryMove(m, src) {
     if (locked) return false;
     if (!isFree(m.axis, m.line)) { opts.onLocked && opts.onLocked(m.axis, m.line); return false; }
-    const r = opts.check(m); if (!r.ok) { opts.onRefuse && opts.onRefuse(r, m); return false; }
+    if (!opts.check(m).ok) return false;
     const now = Date.now();
     if (src === 'arrow' && opts.canMerge() && lastArrow && lastArrow.axis === m.axis && lastArrow.line === m.line && now - lastArrow.t < 600) {
       g = E.apply(g, n, m); lastArrow.t = now; opts.onMerge(m); render(); if (g === sol) { locked = true; opts.onWin && opts.onWin(); } return true;
@@ -327,9 +327,8 @@ function start(p) {
   if (day.metric === 'slides') leftFn = S.movesLeft(day);
   B = Board($('boardHost'), {
     day, board: G.board,
-    check: m => E.check(day, used(), m),
+    check: m => E.check(day, m),
     onLocked: (axis, line) => toast(T.locked(axis, line)),
-    onRefuse: r => toast(T.refusal(r)),
     canMerge: () => day.metric === 'slides' && G.hist.length > 0,
     onMove: m => { G.hist.push(m); G.board = B.board === undefined ? G.board : G.board; },
     onMerge: m => { const last = G.hist[G.hist.length - 1]; last.k = (last.k + m.k) % day.size; if (last.k === 0) G.hist.pop(); },
@@ -357,8 +356,8 @@ function showClue() {
 }
 function showTop() {
   const par = $('par'), mv = $('moves');
-  mv.textContent = T.topMoves(used(), day); mv.dataset.term = 'Move';
-  if (day.metric !== 'slides') { par.textContent = T.topPar(day); par.dataset.term = day.limit != null ? 'Move limit' : 'Par'; return; }
+  mv.textContent = T.topMoves(used()); mv.dataset.term = 'Move';
+  if (day.metric !== 'slides') { par.textContent = T.topPar(day); par.dataset.term = 'Par'; return; }
   par.dataset.term = 'Moves left';
   if (G.won) { par.textContent = T.movesLeft(0, LEFT_LIMIT); return; }
   if (!G.hist.length) { par.textContent = T.movesLeft(day.par, LEFT_LIMIT); return; }
@@ -374,7 +373,6 @@ function updateUI() {
   r.disabled = !G.hist.length || G.won; r.title = T.resetWhy(G.hist.length > 0, G.won); r.setAttribute('aria-label', r.disabled ? 'Reset. ' + r.title : 'Reset');
   day.slots.forEach(s => { if (!s.li) return; s.li.classList.toggle('done', E.slotDone(B.board, day.solution, s)); s.li.classList.toggle('sel', B.selSlot === s); });
   const s = B.selSlot; if (s) $('cluebar').classList.toggle('done', E.slotDone(B.board, day.solution, s));
-  $('status').textContent = !G.won && day.limit != null && used() >= day.limit ? T.noMovesLeft : '';
 }
 $('undoBtn').onclick = () => { if (!G.hist.length || G.won) return; const m = G.hist.pop(); B.undo(m); persist(); };
 $('resetBtn').onclick = () => { if (G.won) return; G.hist = []; B.reset(day.start); persist(); };
