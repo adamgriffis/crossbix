@@ -4,7 +4,7 @@
 // against the engine rule it states.
 (function (root) {
   const E = typeof require !== 'undefined' && typeof module !== 'undefined' ? require('./engine.js') : root.CrossbikEngine;
-  const NAME = 'Crossbik’s', URL_TEXT = 'crossbix.adamgriffis.me', EXAMPLE_K = 2, FIRST_CLUE = { num: 1, dir: 'A' };
+  const NAME = 'Crossbik’s', URL_TEXT = 'crossbiks.adamgriffis.me', EXAMPLE_K = 2, FIRST_CLUE = { num: 1, dir: 'A' };
   // What the rules say about cost comes from the engine: a drag on a slide day, and a slide of EXAMPLE_K squares on a step day.
   const SLIDE_COST = E.cost({ axis: 'r', line: 0, k: EXAMPLE_K }, E.WEEK[E.SLIDE_DAYS[0]].n, 'slides'), SQUARE_COST = E.cost({ axis: 'r', line: 0, k: 1 }, E.WEEK[E.STEP_DAYS[0]].n, 'steps'), EXAMPLE_COST = E.cost({ axis: 'r', line: 0, k: EXAMPLE_K }, E.WEEK[E.STEP_DAYS[0]].n, 'steps'), ARROW_SQUARES = 1;
 

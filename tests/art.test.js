@@ -18,7 +18,7 @@ test('favicons have their sizes and the page links each one', () => {
 });
 test('the share card is a 1200x630 JPEG that the page names', () => {
   const b = fs.readFileSync(path.join(pub, 'share-card.jpg')); eq([b[0], b[1]], [0xff, 0xd8]); eq(jpegSize(b), [1200, 630]);
-  assert(/<meta property="og:image" content="https:\/\/crossbix\.adamgriffis\.me\/share-card\.jpg">/.test(page));
+  assert(/<meta property="og:image" content="https:\/\/crossbiks\.adamgriffis\.me\/share-card\.jpg">/.test(page));
 });
 test('the manifest tagline is the first sentence of the page description', () => {
   const tag = page.match(/property="og:description" content="([^."]+)\./)[1], m = JSON.parse(fs.readFileSync(path.join(pub, 'manifest.webmanifest'), 'utf8'));

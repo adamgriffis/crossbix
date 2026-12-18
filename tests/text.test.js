@@ -45,6 +45,7 @@ test('result lines follow the outcome: Perfect, 1 to 2 over, 3 or more over', ()
 test('the share card has the name, date, result and one square per move, and no letters, answers or facts', () => {
   eq(T.share('2026-12-17', 5, 5).split('\n')[0], 'Crossbik’s Dec 17 · Perfect'); eq(T.share('2026-12-17', 5, 5).split('\n')[1], '🟩🟩🟩🟩🟩');
   eq(T.share('2026-12-18', 9, 7).split('\n').slice(0, 2), ['Crossbik’s Dec 18 · 9 moves, par 7', '🟩🟩🟩🟩🟩🟩🟩🟨🟨']);
+  eq(T.share('2026-12-17', 5, 5).split('\n').pop(), 'crossbiks.adamgriffis.me'); // the share card names the live address
   eq(T.squares(3, 3), '🟩🟩🟩'); for (const d of D.slice(0, 40)) { const s = T.share(d.date, d.par + 2, d.par); for (const sl of d.slots) assert(!s.toUpperCase().includes(sl.answer) || sl.answer.length < 4 && false, 'an answer is in the share text'); eq([...T.squares(d.par + 2, d.par)].length, d.par + 2); }
 });
 test('locked line text, and the top bar on a step day names par and the moves used, with no limit', () => {
