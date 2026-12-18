@@ -46,14 +46,14 @@ P.push(atest('the tracker handler refuses bad input and a missing key', async ()
   const out = {}; const res = { status(c) { out.code = c; return this; }, json(o) { out.body = o; } };
   await createResultsHandler({ gameUrl: 'u', gameName: 'Crossbik’s', env: {} })({ method: 'POST', headers: { authorization: 'Bearer t' }, body: { days: [{ date: '2026-12-20', result: 'r' }] } }, res); eq(out.code, 500);
   await createResultsHandler({ gameUrl: 'u', gameName: 'Crossbik’s', env: {} })({ method: 'GET', headers: {} }, res); eq(out.code, 405);
-  eq(trackerBody('a@b.c', 'https://crossbix.adamgriffis.me/', 'Crossbik’s', { date: '2026-12-20', result: 'r' }).gameName, 'Crossbik’s');
+  eq(trackerBody('a@b.c', 'https://crossbiks.adamgriffis.me/', 'Crossbik’s', { date: '2026-12-20', result: 'r' }).gameName, 'Crossbik’s');
   const calls = []; const fetchImpl = async u => { calls.push(u); if (u.includes('/auth/v1/user')) return { ok: true, json: async () => ({ id: 'p', email: 'a@b.c' }) }; if (u.includes('dgt_sync')) return { ok: true, json: async () => [{ enabled: true }] }; return { ok: true, json: async () => ({}) }; };
   await createResultsHandler({ gameUrl: 'u', gameName: 'Crossbik’s', env: { VITE_ACCOUNT_SUPABASE_URL: 'https://s', VITE_ACCOUNT_SUPABASE_KEY: 'k', DGT_KEY: 'd' }, fetchImpl })({ method: 'POST', headers: { authorization: 'Bearer t' }, body: { days: [{ date: '2026-12-20', result: 'r' }] } }, res);
   eq(out.body.dates, ['2026-12-20']); assert(calls.some(u => u.includes('daily-game-tracker')));
 }));
 test('the tracker endpoint names this game', () => {
   const fs = require('fs'), path = require('path');
-  const api = fs.readFileSync(path.join(__dirname, '../api/dgt-result.js'), 'utf8'); assert(api.includes("gameName: 'Crossbik’s'") && api.includes('crossbix.adamgriffis.me'));
+  const api = fs.readFileSync(path.join(__dirname, '../api/dgt-result.js'), 'utf8'); assert(api.includes("gameName: 'Crossbik’s'") && api.includes('crossbiks.adamgriffis.me'));
 });
 test('account results: the game id is this game and nothing is left over from another game', () => {
   const fs = require('fs'), src = fs.readFileSync(require('path').join(__dirname, '../src/account.mjs'), 'utf8');

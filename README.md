@@ -5,7 +5,7 @@ A daily crossword Rubik’s puzzle. Rows and columns have slid out of place. Sli
 One puzzle a day, the same for everyone. Only today's puzzle is playable. There is no timer. Sign in with Griffis login to keep results
 across devices and to send them to Daily Games Tracker.
 
-Live at https://crossbix.adamgriffis.me (folder and id `crossbix`).
+Live at https://crossbiks.adamgriffis.me (folder and id `crossbix`; the old crossbix.adamgriffis.me address redirects here).
 
 ## The week
 
