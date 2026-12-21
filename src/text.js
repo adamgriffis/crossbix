@@ -31,11 +31,19 @@
   const clueLabel = s => `${s.num} ${s.dir === 'A' ? 'Across' : 'Down'}`;
   const lineName = (axis, line) => `${axis === 'r' ? 'Row' : 'Column'} ${line + 1}`;
   const lineDir = (axis, dir) => (axis === 'r' ? (dir > 0 ? 'right' : 'left') : (dir > 0 ? 'down' : 'up'));
-  const arrowLabel = (axis, line, dir) => `${lineName(axis, line)} ${lineDir(axis, dir)}`;
+  const arrowLabel = (axis, line, dir, key) => `${lineName(axis, line)} ${lineDir(axis, dir)}${key ? ', highlighted' : ''}`;
+  const axisName = axis => (axis === 'r' ? 'rows' : 'columns');
 
   // ---- messages while playing ----
-  const locked = (axis, line) => `${lineName(axis, line)} is locked. It does not need to move.`;
-  const lockedTip = (axis, line) => `${lineName(axis, line)} is locked: it does not need to move.`;
+  const keyTip = (axis, line, key) => (key ? `${lineName(axis, line)} is part of the shortest solution.` : `${lineName(axis, line)} can move, but the shortest solution does not use it.`);
+  // The line above the board. `order` comes from the day (null on a step day); `leadDone` says the leading direction is finished (E.phaseDone).
+  const orderHint = (order, leadDone, won) => {
+    if (won) return 'The puzzle is solved.';
+    if (!order) return 'Rows and columns may need to take turns today.';
+    const [a, b] = order.map(axisName);
+    return leadDone ? `The ${a} are done. Now move the ${b}.` : `Today, move the ${a} before the ${b}.`;
+  };
+  const keyHint = 'Highlighted arrows mark the lines to move.';
   const undoWhy = (hist, won) => (won ? 'The puzzle is solved.' : hist ? 'Take back the last move.' : 'No moves to undo.');
   const resetWhy = (hist, won) => (won ? 'The puzzle is solved.' : hist ? 'Go back to the starting scramble.' : 'The board is already at the start.');
   const topPar = (d) => `Solvable in ${plural(d.par, 'move')}`;
@@ -71,9 +79,9 @@
     `Drag a row sideways or a column up and down. Tiles that leave an edge come back at the opposite edge. The arrows around the board move a line ${wordsPlural(ARROW_SQUARES, 'square')} per tap.`,
     `Clue numbers never move. A number marks where an answer starts, so a black square under a number is out of place.`,
     `A word turns green when every letter is in place. Moving a line through a green word can break it again.`,
-    `Rows and columns that do not need to move are locked. Their arrows show a lock.`,
-    `${slideDays}: the puzzle was scrambled a direction at a time. Fix a direction fully, then the other direction. Working out the order is part of the puzzle. Each drag is ${wordsPlural(SLIDE_COST, 'move')}, however far the line slides.`,
-    `${stepDays}: every square a line moves is ${wordsPlural(SQUARE_COST, 'move')}, so sliding a row ${wordsPlural(EXAMPLE_K, 'square')} costs ${wordsPlural(EXAMPLE_COST, 'move')}.`,
+    `Every row and column can move. Highlighted arrows mark the lines that the shortest solution uses.`,
+    `${slideDays}: the puzzle was scrambled a direction at a time. Some days the rows go before the columns. Other days the columns go before the rows. The line above the board tells you today’s order. Finish that direction fully, then move the other. Each drag is ${wordsPlural(SLIDE_COST, 'move')}, however far the line slides.`,
+    `${stepDays}: every square a line moves is ${wordsPlural(SQUARE_COST, 'move')}, so sliding a row ${wordsPlural(EXAMPLE_K, 'square')} costs ${wordsPlural(EXAMPLE_COST, 'move')}. There is no set order: rows and columns may need to take turns.`,
     `Par is the fewest moves that solve today’s puzzle. The top bar shows it. On ${slideDays} the top bar shows moves left instead: the fewest moves from where you are, so you can see if a move helped. Try to match par. ${L.undo} and ${L.reset} are free.`,
   ];
   const weekLine = `Puzzles get harder through the week. ${slideDays}: you slide whole lines, and each slide is ${wordsPlural(SLIDE_COST, 'move')}. ${stepDays}: every square counts. ${bigDays} use a bigger grid.`;
@@ -88,7 +96,7 @@
     ['Slot', 'The cells a clue’s answer fills in the solved grid. Slots never move.'],
     ['Clue number', 'The number on a board cell where an answer starts. Numbers never move.'],
     ['Green word', 'A slot that holds its right answer.'],
-    ['Locked line', 'A row or column that does not need to move today. Its arrows show a lock, and it cannot be dragged.'],
+    ['Highlighted line', 'A row or column that the shortest solution uses. Its arrows are filled in. The other lines can move too, but they do not need to.'],
     ['Par', 'The fewest moves that solve today’s puzzle.'],
     ['Moves left', `${slideDays} only: the fewest moves from the board as it stands to the solution. It updates after every move.`],
     ['Perfect', 'Solved in exactly par moves.'],
@@ -101,7 +109,7 @@
     { title: 'What Crossbik’s is', text: premise, next: true },
     { title: 'Clues and slots', text: `Each clue fills fixed cells called a slot. Tap the clue “${clueLabel(FIRST_CLUE)}” to see its slot.`, want: 'select' },
     { title: 'Numbers stay put', text: `Clue numbers never move. A number marks where an answer starts. Here a black square sits under number ${f.blackNum}, so it is out of place.`, next: true },
-    { title: 'A direction at a time', text: `Fix a direction fully, then the other direction. Here, fix the columns before the rows. Drag the right-hand column ${stepsOf(f.col.k, f.n)} up. Lines with a lock do not need to move.`, want: f.col, after: 'Words turned green. Every row now holds its own letters.' },
+    { title: 'A direction at a time', text: `Highlighted arrows mark the lines to move. Here, move the ${axisName(f.order[0])} before the ${axisName(f.order[1])}. Drag the right-hand column ${stepsOf(f.col.k, f.n)} up. The other lines can move too, but they do not need to.`, want: f.col, after: 'Words turned green. Every row now holds its own letters.' },
     { title: 'Then rows', text: `The bottom row has its letters, but they sit ${stepsOf(f.row.k, f.n)} too far right. Drag it ${stepsOf(f.row.k, f.n)} to the left. Tiles that leave an edge come back at the opposite edge.`, want: f.row },
     { title: 'Moves and par', text: '', last: true },
   ];
@@ -113,7 +121,7 @@
   const tutStepLabel = (i, total) => `Step ${i} of ${total}`;
 
   const api = { NAME, URL_TEXT, numWord, plural, wordsPlural, isAre, cap, dateShort, dateLine, dateTop, dayName, dayRange, slideDays, stepDays, bigDays, L, clueLabel, lineName, lineDir, arrowLabel,
-    locked, lockedTip, undoWhy, resetWhy, topPar, topMoves, movesLeft, savedOld, noPuzzle, onlyToday, nextIn, bandOf, resultText, squares, share, answersTitle,
+    axisName, keyTip, orderHint, keyHint, undoWhy, resetWhy, topPar, topMoves, movesLeft, savedOld, noPuzzle, onlyToday, nextIn, bandOf, resultText, squares, share, answersTitle,
     premise, RULES, weekLine, TERMS, tutorial, tutorialEnd, tutNotThat, tutReadFirst, tutStepLabel, stepsOf, EXAMPLE_K, FIRST_CLUE, SLIDE_COST, SQUARE_COST, EXAMPLE_COST, ARROW_SQUARES };
   if (typeof module !== 'undefined') module.exports = api; else root.CrossbikText = api;
 })(typeof window !== 'undefined' ? window : globalThis);

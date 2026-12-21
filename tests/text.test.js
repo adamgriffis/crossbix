@@ -48,10 +48,19 @@ test('the share card has the name, date, result and one square per move, and no 
   eq(T.share('2026-12-17', 5, 5).split('\n').pop(), 'crossbiks.adamgriffis.me'); // the share card names the live address
   eq(T.squares(3, 3), '🟩🟩🟩'); for (const d of D.slice(0, 40)) { const s = T.share(d.date, d.par + 2, d.par); for (const sl of d.slots) assert(!s.toUpperCase().includes(sl.answer) || sl.answer.length < 4 && false, 'an answer is in the share text'); eq([...T.squares(d.par + 2, d.par)].length, d.par + 2); }
 });
-test('locked line text, and the top bar on a step day names par and the moves used, with no limit', () => {
-  eq(E.check({ size: 5, metric: 'steps', free: { r: [0, 1], c: [2] } }, { axis: 'r', line: 4, k: 1 }).why, 'locked'); eq(T.locked('r', 2), 'Row 3 is locked. It does not need to move.');
+test('line tips follow the highlight, and the top bar on a step day names par and the moves used, with no limit', () => {
+  assert(T.keyTip('r', 2, true).startsWith('Row 3 is part of')); assert(T.keyTip('c', 0, false).startsWith('Column 1 can move')); eq(T.arrowLabel('r', 2, 1, true), 'Row 3 right, highlighted'); eq(T.arrowLabel('c', 0, -1, false), 'Column 1 up');
   eq(T.topPar({ par: 6 }), 'Solvable in 6 moves'); eq(T.topMoves(9), 'Moves: 9');
   assert(!('noMovesLeft' in T) && !('tooMany' in T) && !('refusal' in T));
+});
+test('the line above the board names today’s order on a slide day, moves on when that direction is done, and names no order on a step day', () => {
+  eq(T.orderHint(['r', 'c'], false, false), 'Today, move the rows before the columns.'); eq(T.orderHint(['c', 'r'], false, false), 'Today, move the columns before the rows.');
+  eq(T.orderHint(['r', 'c'], true, false), 'The rows are done. Now move the columns.'); eq(T.orderHint(['c', 'r'], true, false), 'The columns are done. Now move the rows.');
+  assert(!/before|Now move/.test(T.orderHint(null, false, false))); eq(T.orderHint(['r', 'c'], true, true), 'The puzzle is solved.');
+});
+test('rule: every line can move, and no text says a line is locked', () => {
+  const all = [...T.RULES, T.weekLine, T.keyHint, ...T.TERMS.flat(), ...T.tutorial(P.facts()).map(p => p.text)].join(' '); assert(!/lock/i.test(all), 'text mentions a lock'); assert(all.includes('Every row and column can move.'));
+  for (const d of D.slice(0, 14)) eq(E.legalMoves(d).length, 2 * d.size * (d.size - 1), d.date);
 });
 test('control names in text are the control labels', () => {
   assert(T.RULES.join(' ').includes(L.undo) && T.RULES.join(' ').includes(L.reset)); eq(L.undo, 'Undo'); eq(L.reset, 'Reset'); eq(L.how, 'How to play');
@@ -84,8 +93,8 @@ test('rule: tiles that leave one edge come back at the other, a black square mov
 test('rule: a number marks where an answer starts, so a black square under a number is out of place', () => {
   for (const d of D.slice(0, 60)) { const { nums } = E.slots(d.solution, d.size); nums.forEach((k, i) => { if (k) assert(d.solution[i] !== '#', d.date + ' a number sits on a black square in the solution'); }); }
 });
-test('rule: locked lines are exactly the lines the stored shortest solution does not use', () => {
-  for (const d of D) { const used = new Set(d.path.map(E.lineKey)); for (const axis of ['r', 'c']) for (let i = 0; i < d.size; i++) eq(E.isFree(d.free, axis, i), used.has(axis + i), d.date); }
+test('rule: highlighted lines are exactly the lines the stored shortest solution uses', () => {
+  for (const d of D) { const used = new Set(d.path.map(E.lineKey)); for (const axis of ['r', 'c']) for (let i = 0; i < d.size; i++) eq(E.isKey(d.free, axis, i), used.has(axis + i), d.date); }
 });
 // ---- the tutorial against the engine ----
 test('tutorial: every fact in the text is read from the practice board and holds under the engine', () => {
@@ -100,6 +109,8 @@ test('tutorial: every fact in the text is read from the practice board and holds
   const afterCol = E.apply(pr.start, n, f.col);
   for (let r = 0; r < n; r++) { const a = afterCol.slice(r * n, r * n + n), b = pr.solution.slice(r * n, r * n + n); assert((b + b).includes(a), 'row ' + r + ' holds its own letters'); }
   assert(pr.slots.some(s => E.slotDone(afterCol, pr.solution, s)), 'words turned green after step 4');
+  // the order named in step 4 is the order of the practice solution
+  eq(f.order, ['c', 'r']); assert(pages[3].text.includes('move the columns before the rows'));
   // step 5: the bottom row, one step left, solves the board
   eq(f.row.axis, 'r'); eq(f.row.line, n - 1); eq(E.apply(afterCol, n, f.row), pr.solution); assert(pages[4].text.includes(T.stepsOf(f.row.k, n)) && pages[4].text.includes('left'));
   // the two moves are the whole solution, par is two, and the solver agrees
@@ -112,7 +123,7 @@ test('tutorial: the premise comes before any mechanic, and the first step is not
   const pages = T.tutorial(P.facts()); eq(pages[0].next, true); assert(!/drag|slide/i.test(pages[0].title)); assert(pages[0].text === T.RULES[0]);
 });
 test('terms: every term the text uses is defined, and the definitions name the control labels', () => {
-  const names = T.TERMS.map(t => t[0]); for (const w of ['Tile', 'Black square', 'Row / Column', 'Rotate', 'Move', 'Slot', 'Clue number', 'Green word', 'Locked line', 'Par', 'Moves left', 'Perfect']) assert(names.includes(w), w);
+  const names = T.TERMS.map(t => t[0]); for (const w of ['Tile', 'Black square', 'Row / Column', 'Rotate', 'Move', 'Slot', 'Clue number', 'Green word', 'Highlighted line', 'Par', 'Moves left', 'Perfect']) assert(names.includes(w), w);
 });
 test('no model or tool name in the text', () => { assert(!/\b(claude|opus|sonnet|haiku|anthropic|codex)\b/i.test(src)); });
 done('text tests');

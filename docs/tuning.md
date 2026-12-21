@@ -36,7 +36,7 @@ The 6x6 days cost the most because a 6x6 needs six to eight black squares and a 
 
 ## The ramp, by weekday
 
-| Day | Board | Metric | Par | Free lines | Tiles out of place | Words green at start |
+| Day | Board | Metric | Par | Highlighted lines | Tiles out of place | Words green at start |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | Mon | 5x5 | slides | 2 | 2.0 | 35% | 16% |
 | Tue | 5x5 | slides | 3 | 3.0 | 50% | 6% |
@@ -50,7 +50,7 @@ Difficulty rises with par: 2, 3, 4 slides, then 6, 7, 9, 11 squares. Par is chec
 
 ## Random-player win rate by weekday
 
-A random bot plays the first 120 days under the page's rules (legal moves only, six drags on a slide day, par plus one square on a step day, 300 games a day, seed 11). It is a sanity check on the slide days. On the step days it almost never wins, so it cannot rank them. No human playtest has been done: the human difficulty of every day is unverified.
+A random bot plays the first 120 days under the page's rules and follows the highlight (legal moves on highlighted lines only, six drags on a slide day, par plus one square on a step day, 300 games a day, seed 11). It is a sanity check on the slide days. On the step days it almost never wins, so it cannot rank them. No human playtest has been done: the human difficulty of every day is unverified.
 
 | Day | Win rate |
 | --- | ---: |
@@ -65,7 +65,7 @@ A random bot plays the first 120 days under the page's rules (legal moves only, 
 ## Thursday difficulty (2026-12-17)
 
 The launch Thursday (par 5, three or four lines moved one or two squares each) played easier than Wednesday. Measure: the number of boards
-a player can reach within par of the start over the free lines, median of the first eight weeks.
+a player can reach within par of the start over the highlighted lines, median of the first eight weeks.
 
 | Day | Before | After |
 | --- | ---: | ---: |

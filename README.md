@@ -21,7 +21,8 @@ Live at https://crossbiks.adamgriffis.me (folder and id `crossbix`; the old cros
 
 There is no move limit on any day. Par is a target: going over it gives a lower result, never a locked board.
 
-Rows and columns that the shortest solution never uses are locked. Their arrows show a lock. Solving in par shows "Perfect".
+Every row and column can move. The arrows of the lines that the shortest solution uses are highlighted. From Monday to Wednesday a line above the
+board says which direction to move before the other, and says when that direction is done. Solving in par shows "Perfect".
 
 ## Commands
 
@@ -53,7 +54,7 @@ Browser tests use Chromium at `CHROMIUM_PATH` (default `/opt/pw-browsers/chromiu
 
 ## How it is built
 
-- `src/engine.js`: the rules (moves, costs, locked lines). Pure functions. No DOM, no clock.
+- `src/engine.js`: the rules (moves, costs, highlighted lines, the order of the directions). Pure functions. No DOM, no clock.
 - `src/solver.js`: the fewest-moves search (meet in the middle). The generator proves par with it, and the page uses the same code for "Moves left".
 - `src/gen.js`, `src/words.js`, `src/clues.js`: the generator. It builds the solved grid first (pattern, then fill), then scrambles it, then proves par, then runs the checks.
 - `src/days.js`, `api/day.js`: today's puzzle by the server clock. A day without checked clues is never served. The stored solution path is never sent.
@@ -64,7 +65,7 @@ Browser tests use Chromium at `CHROMIUM_PATH` (default `/opt/pw-browsers/chromiu
 
 ## Saves
 
-The page keeps one save in `localStorage` (`crossbix.save`, version 7). A game in progress resumes after a reload. A finished day shows the
+The page keeps one save in `localStorage` (`crossbix.save`, version 8). A game in progress resumes after a reload. A finished day shows the
 result and share card at once, with no replay. A save from another version is cleared, with a message. Signed-in players also keep the
 result in their account.
 
@@ -77,7 +78,7 @@ All 179 days have clues that pass the checks. The clues have had one reading pas
 
 `docs/spec-notes.md` lists every difference and how it was settled. In short: the week shape follows the newest dated decision (slides on
 Monday to Wednesday, single-square moves on Thursday to Sunday, no move limit), black-square counts follow the weekly table, patterns are not
-symmetric, up to 30% of words may start green, locked lines are the ones the shortest solution does not use, save version 7, no day
+symmetric, up to 30% of words may start green, every line can move and the lines of the shortest solution are highlighted, save version 8, no day
 picker, self-hosted fonts only, and the share card ends with the game's address.
 
 ## Third-party material
