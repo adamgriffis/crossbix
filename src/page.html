@@ -28,7 +28,7 @@
 /* VOICE clean newsprint: off-white paper, black squares, serif clue text. No theme.
    LAYOUT wide: board left, clue lists right. Phone portrait: header, clue bar, board, controls, then the lists. Phone landscape: board left, bar, lists and controls right.
    The board always fits the screen: fit() in the page picks the tile size (--t) and the arrow size (--a). */
-:root{--paper:#f4f1ea;--ink:#1c1b19;--muted:#5f5a50;--line:#cfc8b8;--tile:#fffdf7;--sel:#f3e3a0;--green:#9cc98f;--green-ink:#1f4a1a;--cur:#2f6fb0;--warn:#a93226;--t:56px;--a:32px;--n:5;--sans:"Libre Franklin","Helvetica Neue",Arial,sans-serif;--serif:"Source Serif 4",Georgia,"Times New Roman",serif;--lock:#857d6b}
+:root{--paper:#f4f1ea;--ink:#1c1b19;--muted:#5f5a50;--line:#cfc8b8;--tile:#fffdf7;--sel:#f3e3a0;--green:#9cc98f;--green-ink:#1f4a1a;--cur:#2f6fb0;--warn:#a93226;--t:56px;--a:32px;--n:5;--sans:"Libre Franklin","Helvetica Neue",Arial,sans-serif;--serif:"Source Serif 4",Georgia,"Times New Roman",serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif)}
 body{display:flex;flex-direction:column;min-height:100%;-webkit-tap-highlight-color:transparent}
@@ -59,10 +59,15 @@ main{flex:1;display:flex;gap:28px;justify-content:center;align-items:flex-start;
 .arw{width:var(--t);height:var(--a);border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:14px;font-family:var(--sans);padding:0;touch-action:manipulation;display:flex;align-items:center;justify-content:center}
 .arrows.v .arw{width:var(--a);height:var(--t)}
 .arw svg{display:block;transition:transform .12s}
-.arw:not(.lockd):hover{color:var(--ink)}
-.arw:not(.lockd):hover svg{scale:1.2}
-.arw:not(.lockd):active{color:var(--ink);background:rgba(28,27,25,.07)}
-.arw.lockd{color:var(--lock);cursor:not-allowed}
+.arw:hover{color:var(--ink)}
+.arw:hover svg{scale:1.2}
+.arw:active{color:var(--ink);background:rgba(28,27,25,.07)}
+.arw.key,.arw.key:hover,.arw.key:active{color:#fff}
+.arw.key{position:relative;z-index:0}
+.arw.key::before{content:"";position:absolute;inset:3px;border-radius:6px;background:var(--cur);z-index:-1}
+.arw.key:hover::before{background:#255a90}
+.orderhint{width:calc(var(--t)*var(--n) + 2*var(--a) + 4px);min-height:36px;font-family:var(--sans);font-size:13px;line-height:1.35;text-align:center;color:var(--muted)}
+.orderhint b{color:var(--ink);font-size:14px;display:block}
 .arw:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-visible{outline:3px solid var(--cur);outline-offset:1px}
 .board{position:relative;width:calc(var(--t)*var(--n) + 4px);height:calc(var(--t)*var(--n) + 4px);border:2px solid var(--ink);overflow:hidden;background:#bdb5a3;box-shadow:0 1px 0 rgba(255,255,255,.7),0 3px 10px rgba(28,27,25,.12);touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
 .tile{position:absolute;width:var(--t);height:var(--t);border:1px solid #d8d1c1;background:linear-gradient(180deg,#fffef9,#f8f4ea);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(28,27,25,.06);display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-weight:800;font-size:calc(var(--t)*.5);line-height:1;padding-top:calc(var(--t)*.06);color:var(--ink);cursor:grab;transition:background-color .2s,color .2s}
@@ -122,14 +127,13 @@ pre.share{background:var(--tile);border:1px solid var(--line);padding:8px 10px;m
 .answers{columns:2;font-size:14px;margin:8px 0}
 .small{font-size:13px;color:var(--muted)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;font-family:var(--sans);font-size:14px;z-index:60;max-width:90%;text-align:center}
 @media (max-width:820px){main{flex-direction:column;align-items:center;gap:12px}.clues{width:calc(var(--t)*var(--n) + 2*var(--a) + 4px);gap:14px}.clues li{font-size:14px}}
 @media (max-width:600px){header{padding:6px 12px}.wordmark{font-size:19px}.date{order:3}.chip{padding:4px 8px}}
 @media (max-height:500px) and (orientation:landscape){
  header{padding:3px 12px;gap:2px 10px}.wordmark{font-size:16px}.date{font-size:12px}.par{font-size:12px}.moves{font-size:13px}.iconbtn{width:28px;height:28px}.chip{padding:2px 8px;font-size:12px}
- main{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"board bar" "board clues" "board ctrl";gap:4px 14px;padding:4px 12px;align-items:start;justify-content:stretch}
- .play{display:contents}.boardhost{grid-area:board}.cluebar{grid-area:bar;width:auto;height:46px;font-size:14px}.controls{grid-area:ctrl;min-height:34px}.btn{padding:4px 14px;min-height:34px}
- .clues{grid-area:clues;width:auto;max-height:calc(100vh - 140px);overflow:auto;gap:12px}.clues li{padding:2px 4px;font-size:13px}.clues h2{font-size:11px}
+ main{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"board bar" "board order" "board clues" "board ctrl";gap:4px 14px;padding:4px 12px;align-items:start;justify-content:stretch}
+ .play{display:contents}.boardhost{grid-area:board}.cluebar{grid-area:bar;width:auto;height:46px;font-size:14px}.orderhint{grid-area:order;width:auto;min-height:0;font-size:12px;text-align:left}.orderhint b{font-size:13px}.controls{grid-area:ctrl;min-height:34px}.btn{padding:4px 14px;min-height:34px}
+ .clues{grid-area:clues;width:auto;max-height:calc(100vh - 178px);overflow:auto;gap:12px}.clues li{padding:2px 4px;font-size:13px}.clues h2{font-size:11px}
  .tut .play{display:flex}}
 @media (max-height:500px){.tut .tclues{columns:2;font-size:12px}.card{padding:10px 14px}.card p{margin:3px 0;font-size:14px}}
 </style>
@@ -149,6 +153,7 @@ pre.share{background:var(--tile);border:1px solid var(--line);padding:8px 10px;m
 <main id="game" hidden>
   <div class="play">
     <div class="cluebar" id="cluebar" aria-live="polite"></div>
+    <div class="orderhint" id="orderHint" role="status"><b id="orderText"></b><span id="keyText"></span></div>
     <div class="boardhost" id="boardHost"></div>
     <div class="controls" id="controls">
       <button class="btn" id="undoBtn" type="button">Undo</button>
@@ -166,7 +171,6 @@ pre.share{background:var(--tile);border:1px solid var(--line);padding:8px 10px;m
 <dialog id="tut"><div class="card" id="tutCard"></div></dialog>
 <dialog id="res"><div class="card result" id="resCard"></div></dialog>
 <div class="tip" id="tip" hidden></div>
-<div class="toast" id="toast" hidden></div>
 
 <script>/*ENGINE*/</script>
 <script>/*SOLVER*/</script>
@@ -177,14 +181,13 @@ pre.share{background:var(--tile);border:1px solid var(--line);padding:8px 10px;m
 'use strict';
 const E = window.CrossbikEngine, S = window.CrossbikSolver, T = window.CrossbikText, PR = window.CrossbikPractice, L = T.L;
 const $ = id => document.getElementById(id);
-const SAVE_KEY = 'crossbix.save', SAVE_VERSION = 7, TUT_KEY = 'crossbix.tutorialSeen'; // bump SAVE_VERSION when rules, day data or the saved shape change
-const LEFT_LIMIT = 7; // "Moves left" reads "8+" past this
+const SAVE_KEY = 'crossbix.save', SAVE_VERSION = 8, TUT_KEY = 'crossbix.tutorialSeen'; // bump SAVE_VERSION when rules, day data or the saved shape change
+const LEFT_LIMIT = 6; // "Moves left" reads "7+" past this. The search covers every line, and one step deeper takes too long on a phone
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage refused */ } } };
 const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } };
-let day = null, G = null, B = null, leftFn = null, leftStamp = 0, toastTimer = 0;
+let day = null, G = null, B = null, leftFn = null, leftStamp = 0;
 const withNum = s => s; // slots already carry num and dir
 
-function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600); }
 const used = () => E.totalCost(G.hist, day.size, day.metric);
 const enumOf = s => { const d = (s.display || '').replace(/[^A-Za-z\s-]/g, ''); return d.split(/[\s-]+/).filter(Boolean).map(x => x.length).join(','); };
 const answerOf = (d, s) => s.cells.map(i => d.solution[i]).join('');
@@ -195,7 +198,6 @@ function Board(host, opts) {
   let g = opts.board, locked = false, selSlot = null, cursor = 0, lastArrow = null;
   host.innerHTML = ''; host.style.setProperty('--n', n);
   const wrap = document.createElement('div'); wrap.className = 'boardwrap'; host.appendChild(wrap);
-  const free = d.free, isFree = (axis, line) => E.isFree(free, axis, line);
   // Edge arrows: one chevron, turned to point the way the line moves.
   const chev = deg => '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" style="transform:rotate(' + deg + 'deg)"><path d="M3.5 10.5 8 5.5l4.5 5" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const CHEVRON = { '▲': chev(0), '▶': chev(90), '▼': chev(180), '◀': chev(270) };
@@ -203,8 +205,8 @@ function Board(host, opts) {
     const el = document.createElement('div'); el.className = 'arrows' + (axis === 'r' ? ' v' : '');
     for (let i = 0; i < n; i++) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'arw'; b.dataset.axis = axis; b.dataset.line = i; b.dataset.dir = dir;
-      if (isFree(axis, i)) { b.innerHTML = CHEVRON[glyph]; b.setAttribute('aria-label', T.arrowLabel(axis, i, dir)); b.onclick = () => step(axis, i, dir, 'arrow'); }
-      else { b.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'; b.classList.add('lockd'); b.title = T.lockedTip(axis, i); b.setAttribute('aria-label', T.lockedTip(axis, i)); b.onclick = () => opts.onLocked && opts.onLocked(axis, i); }
+      const key = E.isKey(d.free, axis, i); b.classList.toggle('key', key);
+      b.innerHTML = CHEVRON[glyph]; b.title = T.keyTip(axis, i, key); b.setAttribute('aria-label', T.arrowLabel(axis, i, dir, key)); b.onclick = () => step(axis, i, dir, 'arrow');
       el.appendChild(b);
     }
     return el;
@@ -236,7 +238,6 @@ function Board(host, opts) {
   }
   function tryMove(m, src) {
     if (locked) return false;
-    if (!isFree(m.axis, m.line)) { opts.onLocked && opts.onLocked(m.axis, m.line); return false; }
     if (!opts.check(m).ok) return false;
     const now = Date.now();
     if (src === 'arrow' && opts.canMerge() && lastArrow && lastArrow.axis === m.axis && lastArrow.line === m.line && now - lastArrow.t < 600) {
@@ -252,8 +253,7 @@ function Board(host, opts) {
     if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.axis) {
       if (Math.hypot(dx, dy) < 8) return;
-      const ax = Math.abs(dx) > Math.abs(dy) ? 'r' : 'c', ln = ax === 'r' ? Math.floor(drag.i / n) : drag.i % n;
-      if (!isFree(ax, ln)) { opts.onLocked && opts.onLocked(ax, ln); drag = null; return; }
+      const ax = Math.abs(dx) > Math.abs(dy) ? 'r' : 'c';
       drag.axis = ax; buildStrip();
     }
     drag.off = drag.axis === 'r' ? dx : dy; moveStrip();
@@ -282,8 +282,7 @@ function Board(host, opts) {
     const map = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }, v = map[e.key]; if (!v) return; e.preventDefault();
     const r = Math.floor(cursor / n), c = cursor % n;
     if (e.shiftKey) {
-      const ax = v[0] === 0 ? 'r' : 'c', ln = ax === 'r' ? r : c;
-      if (!isFree(ax, ln)) { opts.onLocked && opts.onLocked(ax, ln); return; }
+      const ax = v[0] === 0 ? 'r' : 'c';
       const ok = ax === 'r' ? tryMove({ axis: 'r', line: r, k: (v[1] + n) % n }, 'key') : tryMove({ axis: 'c', line: c, k: (v[0] + n) % n }, 'key');
       if (ok) { cursor = ((r + v[0] + n) % n) * n + (c + v[1] + n) % n; render(); }
     } else { cursor = ((r + v[0] + n) % n) * n + (c + v[1] + n) % n; render(); }
@@ -308,7 +307,7 @@ function fit() {
   for (let t = Math.max(tmin, Math.min(tmax, wb)); t >= tmin; t--) {
     st.setProperty('--t', t + 'px');
     const bottom = land ? $('boardHost').getBoundingClientRect().bottom : $('controls').getBoundingClientRect().bottom;
-    if (bottom <= innerHeight - 6) break;
+    if (bottom <= innerHeight - (land ? 6 : 16)) break; // 16 is the space under main
   }
   B && B.render();
 }
@@ -328,12 +327,11 @@ function start(p) {
   B = Board($('boardHost'), {
     day, board: G.board,
     check: m => E.check(day, m),
-    onLocked: (axis, line) => toast(T.locked(axis, line)),
     canMerge: () => day.metric === 'slides' && G.hist.length > 0,
     onMove: m => { G.hist.push(m); G.board = B.board === undefined ? G.board : G.board; },
     onMerge: m => { const last = G.hist[G.hist.length - 1]; last.k = (last.k + m.k) % day.size; if (last.k === 0) G.hist.pop(); },
     onSelect: () => showClue(), onRender: () => { if (B) { G.board = B.board; if (!G.won) persist(); } updateUI(); },
-    onWin: () => { G.won = true; G.board = day.solution; G.done = { moves: used() }; persist(); setTimeout(finish, 350); },
+    onWin: () => { G.won = true; G.board = day.solution; G.done = { moves: used() }; persist(); updateUI(); setTimeout(finish, 350); },
   });
   if (G.won) B.lock();
   buildClueLists(); B.select(day.slots[0]); fit();
@@ -372,6 +370,9 @@ function updateUI() {
   u.disabled = !G.hist.length || G.won; u.title = T.undoWhy(G.hist.length > 0, G.won); u.setAttribute('aria-label', u.disabled ? 'Undo. ' + u.title : 'Undo');
   r.disabled = !G.hist.length || G.won; r.title = T.resetWhy(G.hist.length > 0, G.won); r.setAttribute('aria-label', r.disabled ? 'Reset. ' + r.title : 'Reset');
   day.slots.forEach(s => { if (!s.li) return; s.li.classList.toggle('done', E.slotDone(B.board, day.solution, s)); s.li.classList.toggle('sel', B.selSlot === s); });
+  const hint = T.orderHint(day.order, !!day.order && E.phaseDone(B.board, day.solution, day.size, day.order[0]), G.won);
+  if ($('orderText').textContent !== hint) $('orderText').textContent = hint; // written only on a change, so a screen reader says it one time
+  $('keyText').textContent = G.won ? '' : T.keyHint;
   const s = B.selSlot; if (s) $('cluebar').classList.toggle('done', E.slotDone(B.board, day.solution, s));
 }
 $('undoBtn').onclick = () => { if (!G.hist.length || G.won) return; const m = G.hist.pop(); B.undo(m); persist(); };
@@ -449,7 +450,7 @@ function openTutorial(first) {
   $('tutCard').innerHTML = '<button class="close" id="tutX" type="button" aria-label="Close">&times;</button><div class="tut"><div class="play"><div id="tutBoard"></div></div><div class="txt"><div class="step" id="tutStep"></div><h2 id="tutTitle"></h2><p id="tutText"></p><div class="hint" id="tutHint" role="status"></div><div class="tclues" id="tutClues"></div><p><button class="btn primary" id="tutNext" type="button"></button></p></div></div>';
   const t = innerHeight <= 500 ? 36 : 46;
   tb = Board($('tutBoard'), { day: tDay, board: tDay.start,
-    check: m => ({ ok: true, cost: 1 }), onLocked: (axis, line) => { setHint(T.locked(axis, line), false); },
+    check: m => ({ ok: true, cost: 1 }),
     canMerge: () => false, onMove: m => tutMove(m), onMerge: () => {}, onSelect: s => tutSelect(s), onRender: () => tutClues() });
   $('tutBoard').style.setProperty('--t', t + 'px'); $('tutBoard').style.setProperty('--a', '26px'); tb.render();
   $('tutX').onclick = closeTut; $('tutNext').onclick = () => { if (tPages[tStep].last) { closeTut(); return; } tStep++; showStep(); };

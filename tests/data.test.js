@@ -3,7 +3,6 @@ const { test, done, assert, eq, days, provable } = require('./lib.js');
 const E = require('../src/engine.js'), S = require('../src/solver.js'), G = require('../src/gen.js'), C = require('../src/clues.js'), W = require('../src/words.js');
 const D = days();
 const shape = d => E.shapeOf(d.date);
-const dayOf = d => ({ size: d.size, metric: d.metric, free: d.free, solution: d.solution });
 const ws = W.load({});
 
 test('days run from number 1 on 2026-12-17 to at least 2027-06-13, one a day with no gaps', () => {
@@ -21,7 +20,7 @@ test('Monday to Wednesday are slides (par 2, 3, 4); Thursday to Sunday are singl
   const by = {}; for (const d of D) (by[E.dateDow(d.date)] = by[E.dateDow(d.date)] || new Set()).add(d.par + d.metric);
   eq([1, 2, 3, 4, 5, 6, 0].map(i => [...by[i]]), [['2slides'], ['3slides'], ['4slides'], ['6steps'], ['7steps'], ['9steps'], ['11steps']]);
 });
-// The boards a player can reach within par of the start, over the free lines, counted the way the day counts. A brute-force measure of
+// The boards a player can reach within par of the start, over the highlighted lines, counted the way the day counts. A brute-force measure of
 // how much there is to search; Thursday was smaller than Wednesday when it moved only three or four lines by a square or two.
 function searchSpace(d) {
   const ms = S.movesList(d.size, d.metric === 'steps', S.lineSet(d.free)); let seen = new Set([d.start]), fr = [d.start];
@@ -41,10 +40,11 @@ test("doing nothing never solves: the starting scramble is not the solution and 
 test('the stored path solves the start in exactly par, on the day\'s own metric', () => {
   for (const d of D) { let g = d.start, c = 0; for (const m of d.path) { g = E.apply(g, d.size, m); c += E.cost(m, d.size, d.metric); } eq(g, d.solution, d.date); eq(c, d.par, d.date + ' cost'); }
 });
-test('the solver proves par over the free lines, and no cheaper way exists', () => {
-  for (const d of provable(D)) { const left = S.movesLeft(dayOf(d)); eq(left(d.start, d.par), d.par, d.date); }
+test('the solver proves par over every row and column, and no cheaper way exists', () => {
+  // The stored path reaches the solution in par (the test above), so par is exact when nothing shorter exists.
+  for (const d of provable(D)) assert(S.noShorter(d.start, d.solution, d.size, d.par, d.metric === 'steps'), d.date + ' has a way under par');
 });
-test('slide days: par holds over every line, so no locked line gives a shortcut; and the path is one direction, then the other, on different lines', () => {
+test('slide days: par holds over every line, so no line gives a shortcut; and the path is one direction, then the other, on different lines', () => {
   for (const d of D.filter(x => x.metric === 'slides')) {
     const T = S.goalTable(d.solution, d.size, Math.max(1, Math.floor(d.par / 2)), false, null); eq(S.par(d.start, d.size, d.par, T), d.par, d.date);
     assert(S.par(d.start, d.size, d.par - 1, T) > d.par - 1, d.date + ' shortcut');
@@ -52,9 +52,9 @@ test('slide days: par holds over every line, so no locked line gives a shortcut;
     assert(axes.slice(firstChange).every(a => a !== axes[0]), d.date + ' directions interleave'); eq(new Set(d.path.map(E.lineKey)).size, d.par, d.date + ' distinct lines');
   }
 });
-test('step days: the path uses three to five lines, in both directions, and every other line is locked', () => {
+test('step days: the path uses three to five lines, in both directions, and exactly those are highlighted', () => {
   for (const d of D.filter(x => x.metric === 'steps')) { const lines = new Set(d.path.map(E.lineKey)); assert(lines.size >= 3 && lines.size <= 5, d.date + ' lines ' + lines.size); assert(d.free.r.length && d.free.c.length, d.date + ' both axes');
-    eq(E.freeLines(d.path), d.free); assert(lines.size < 2 * d.size, 'some line is locked'); }
+    eq(E.freeLines(d.path), d.free); assert(lines.size < 2 * d.size, 'some line is not highlighted'); }
 });
 test('the start is scrambled enough: at most 30% of words green, at least 2 black squares moved, at least 30% of tiles out of place', () => {
   for (const d of D) { const { slots } = E.slots(d.solution, d.size); const greens = slots.filter(s => E.slotDone(d.start, d.solution, s)).length; assert(greens <= Math.floor(0.3 * slots.length), d.date + ' greens ' + greens + '/' + slots.length);

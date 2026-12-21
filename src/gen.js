@@ -165,11 +165,12 @@ function scramble(sol, n, shape, slots, rnd, rejects) {
     let blacksOut = 0, out = 0; for (let i = 0; i < n * n; i++) { if (g[i] !== sol[i]) out++; if (sol[i] === '#' && g[i] !== '#') blacksOut++; }
     if (blacksOut < 2) { rejects.blacks++; continue; }
     if (out < 0.3 * n * n) { rejects.tiles++; continue; }
-    // Prove par. Slides: over every line (no shortcut through a line the plan skips). Steps: over the lines the scramble used; the rest are locked.
+    // Prove par over every line, because the player can move every line. On step days the lines the scramble used are tried before that:
+    // it is quicker, and its table also gives the stored path, so the path uses only those lines.
     const G = Math.max(1, Math.floor(par0 / 2)), table = S.goalTable(sol, n, G, unit, lineSet);
-    const p = S.par(g, n, par0, table);
-    if (p !== par0) { rejects.shortcut++; continue; }
-    return { start: g, par: p, path: plan, table };
+    if (S.par(g, n, par0, table) !== par0) { rejects.shortcut++; continue; }
+    if (lineSet && !S.noShorter(g, sol, n, par0, unit)) { rejects.shortcut++; continue; }
+    return { start: g, par: par0, path: plan, table };
   }
   return null;
 }

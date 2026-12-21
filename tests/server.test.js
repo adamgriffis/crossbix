@@ -18,7 +18,7 @@ test('the answer holds one day only, with no stored solution path and no generat
   const r = JSON.stringify(call({ tz: 'UTC' })); for (const d of D) if (d.date !== '2026-12-20') assert(!r.includes('"date":"' + d.date + '"'));
   const p = call({ tz: 'UTC' }).puzzle;
   for (const k of ['path', 'attempts', 'rejects', 'blacks', 'cluesChecked']) assert(!(k in p), k + ' leaked');
-  eq(Object.keys(p).sort(), ['date', 'free', 'metric', 'number', 'nums', 'par', 'size', 'slots', 'solution', 'start']);
+  eq(Object.keys(p).sort(), ['date', 'free', 'metric', 'number', 'nums', 'order', 'par', 'size', 'slots', 'solution', 'start']);
   for (const s of p.slots) eq(Object.keys(s).sort(), ['cells', 'clue', 'dir', 'display', 'num']);
 });
 test('before the first day and after the last there is no puzzle to play', () => {

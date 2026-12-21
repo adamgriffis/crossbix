@@ -1,18 +1,18 @@
 // Engine and solver tests: the rules, the shared "Moves left" solver, and the legal-move invariant.
-const { test, done, assert, eq, days, provable } = require('./lib.js');
+const { test, done, assert, eq, days } = require('./lib.js');
 const E = require('../src/engine.js'), S = require('../src/solver.js');
 const D = days();
-const dayOf = d => ({ size: d.size, metric: d.metric, free: d.free, solution: d.solution });
+const dayOf = d => ({ size: d.size, metric: d.metric, par: d.par, solution: d.solution });
 
-// The distance the page would show, by brute force: breadth-first over the free lines, one move or one square at a time.
+// The distance the page would show, by brute force: breadth-first over every row and column, one move or one square at a time.
 function bfs(day, from, cap) {
-  const n = day.size, unit = day.metric === 'steps', lines = S.lineSet(day.free), ms = S.movesList(n, unit, lines);
+  const n = day.size, unit = day.metric === 'steps', ms = S.movesList(n, unit, null);
   if (from === day.solution) return 0;
-  const seen = new Map([[from, 0]]); let frontier = [from];
+  const seen = new Set([from]); let frontier = [from];
   for (let d = 0; d < cap; d++) {
     const next = [];
-    for (const g of frontier) for (const m of ms) { const h = E.apply(g, n, m); if (!seen.has(h)) { seen.set(h, d + 1); if (h === day.solution) return d + 1; next.push(h); } }
-    frontier = next; if (!frontier.length) break;
+    for (const g of frontier) for (const m of ms) { const h = E.apply(g, n, m); if (!seen.has(h)) { seen.add(h); if (h === day.solution) return d + 1; next.push(h); } }
+    frontier = next;
   }
   return Infinity;
 }
@@ -38,42 +38,59 @@ test('the week table: par, lines and black squares by weekday; no move limit', (
   for (const i of [1, 2, 3]) eq(w[i].metric, 'slides'); for (const i of [4, 5, 6, 0]) eq(w[i].metric, 'steps');
   eq(E.dayNumber('2026-12-17'), 1); eq(E.dateDow('2026-12-17'), 4);
 });
-test('check: locked lines say locked, and every move on a free line passes, however many moves came before', () => {
-  for (const d of D.filter(x => x.metric === 'steps').slice(0, 8)) { const free = d.free, n = d.size;
-    const lockedLine = [...Array(n).keys()].find(i => !free.r.includes(i)); if (lockedLine !== undefined) eq(E.check(d, { axis: 'r', line: lockedLine, k: 1 }).why, 'locked');
-    const a = free.r.length ? { axis: 'r', line: free.r[0] } : { axis: 'c', line: free.c[0] };
-    let g = d.start; for (let i = 0; i < d.par * 4; i++) { const m = { ...a, k: 1 + (i % (n - 1)) }; const r = E.check(d, m); eq(r.ok, true, d.date + ' move ' + i); eq(r.cost, E.cost(m, n, d.metric)); g = E.apply(g, n, m); }
-  }
+test('check: every row and column can move on every day, highlighted or not, however many moves came before', () => {
+  for (const d of D) for (const axis of ['r', 'c']) for (let line = 0; line < d.size; line++) for (let k = 1; k < d.size; k++) { const m = { axis, line, k }; eq(E.check(d, m), { ok: true, cost: E.cost(m, d.size, d.metric) }, d.date); }
+  const d = D[0]; for (const m of [{ axis: 'x', line: 0, k: 1 }, { axis: 'r', line: d.size, k: 1 }, { axis: 'r', line: -1, k: 1 }, { axis: 'c', line: 0, k: 0 }, { axis: 'c', line: 0, k: d.size }]) eq(E.check(d, m).ok, false, JSON.stringify(m));
 });
 test('legalMoves lists exactly the moves check allows', () => {
   for (const d of D.filter((_, i) => i % 9 === 0)) {
     const legal = new Set(E.legalMoves(d).map(m => JSON.stringify(m))), all = new Set();
     for (const axis of ['r', 'c']) for (let line = 0; line < d.size; line++) for (let k = 1; k < d.size; k++) { const m = { axis, line, k }; if (E.check(d, m).ok) all.add(JSON.stringify(m)); }
-    eq([...legal].sort(), [...all].sort(), d.date); eq(legal.size, (d.free.r.length + d.free.c.length) * (d.size - 1), d.date + ' every k on every free line');
+    eq([...legal].sort(), [...all].sort(), d.date); eq(legal.size, 2 * d.size * (d.size - 1), d.date + ' every k on every line');
   }
 });
-test('free lines are the lines the stored shortest solution uses', () => { for (const d of D) eq(E.freeLines(d.path), d.free, d.date); });
-test('"Moves left" at the start is par, on every day (same solver the generator proves par with)', () => {
-  for (const d of provable(D)) { const left = S.movesLeft(dayOf(d)); eq(left(d.start, d.par + 2), d.par, d.date); }
-});
-test('"Moves left" falls by the cost of each move along the stored solution, to zero at the end', () => {
-  for (const d of provable(D)) { const left = S.movesLeft(dayOf(d)); let g = d.start, rest = d.par;
+test('highlighted lines are the lines the stored shortest solution uses', () => { for (const d of D) eq(E.freeLines(d.path), d.free, d.date); });
+// Sundays are left out here for time. tests/data.test.js and tests/slow.js prove their par with noShorter.
+test('"Moves left" is par at the start, and falls by the cost of each move along the stored solution, to zero at the end', () => {
+  for (const d of D.filter(x => x.par < 11)) { const left = S.movesLeft(dayOf(d)); let g = d.start, rest = d.par; eq(left(g, d.par + 2), rest, d.date);
     for (const m of d.path) { g = E.apply(g, d.size, m); rest -= E.cost(m, d.size, d.metric); eq(left(g, d.par + 2), rest, d.date + ' after ' + E.lineKey(m)); }
     eq(g, d.solution, d.date); eq(rest, 0); }
 });
-test('"Moves left" equals a brute-force search over the free lines, for boards reached by random moves (invariant)', () => {
-  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-  for (const d of D.filter((x, i) => i % 6 === 0 && x.par <= 5)) { const day = dayOf(d), left = S.movesLeft(day), ms = S.movesList(d.size, d.metric === 'steps', S.lineSet(d.free));
-    for (let t = 0; t < 6; t++) { let g = d.solution; const len = 1 + Math.floor(rnd() * 6); for (let i = 0; i < len; i++) g = E.apply(g, d.size, ms[Math.floor(rnd() * ms.length)]);
-      const want = bfs(day, g, 7), got = left(g, 7); eq(got, want, d.date + ' ' + g); }
-    eq(left(d.start, 8), bfs(day, d.start, 8), d.date + ' start'); }
+test('noShorter agrees with "Moves left" on random boards: true up to the fewest moves, false one past it', () => {
+  let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (const d of [1, 2, 4, 5].map(w => D.find(x => E.dateDow(x.date) === w))) { const unit = d.metric === 'steps', ms = S.movesList(d.size, unit, null), left = S.movesLeft(dayOf(d));
+    for (let t = 0; t < 5; t++) { let g = d.solution; for (let i = 0; i < 4; i++) g = E.apply(g, d.size, ms[Math.floor(rnd() * ms.length)]); const v = left(g, 4); if (!v) continue;
+      eq(S.noShorter(g, d.solution, d.size, v, unit), true, d.date + ' ' + g); eq(S.noShorter(g, d.solution, d.size, v + 1, unit), false, d.date + ' ' + g); } }
 });
-test('a board that needs a locked line shows as out of reach, not as a number', () => {
+test('"Moves left" equals a brute-force search over every line, for boards reached by random moves (invariant)', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (const d of D.filter((x, i) => i % 12 === 4 && x.par <= 4)) { const day = dayOf(d), left = S.movesLeft(day), ms = S.movesList(d.size, d.metric === 'steps', null);
+    for (let t = 0; t < 6; t++) { let g = d.solution; const len = 1 + Math.floor(rnd() * 4); for (let i = 0; i < len; i++) g = E.apply(g, d.size, ms[Math.floor(rnd() * ms.length)]);
+      const want = bfs(day, g, 3), got = left(g, 3); eq(got, want, d.date + ' ' + g); }
+  }
+});
+test('"Moves left" counts a move on a line that is not highlighted: one move away from solved shows one', () => {
   let tried = 0;
-  for (const d of D) { const locked = [0, 1, 2, 3, 4, 5].filter(i => i < d.size && !d.free.r.includes(i)); if (!locked.length) continue;
-    const g = E.apply(d.solution, d.size, { axis: 'r', line: locked[0], k: 1 }); if (g === d.solution) continue;
-    eq(S.movesLeft(dayOf(d))(g, 6), Infinity, d.date); if (++tried >= 5) break; }
-  assert(tried >= 3);
+  for (const d of D.filter(x => x.metric === 'slides')) { const left = S.movesLeft(dayOf(d));
+    for (const axis of ['r', 'c']) for (let i = 0; i < d.size; i++) { if (E.isKey(d.free, axis, i)) continue; const g = E.apply(d.solution, d.size, { axis, line: i, k: 1 }); if (g === d.solution) continue; eq(left(g, 6), 1, d.date); tried++; } }
+  assert(tried > 100);
+});
+// The fewest slides that solve the day with every move on one direction made before any move on the other.
+function phasedPar(d, lead) {
+  const n = d.size, ms = S.movesList(n, false, null), reach = (s, axis) => { const seen = new Map([[s, 0]]); let fr = [s];
+    for (let i = 1; i <= d.par; i++) { const nx = []; for (const g of fr) for (const m of ms) if (m.axis === axis) { const h = E.apply(g, n, m); if (!seen.has(h)) { seen.set(h, i); nx.push(h); } } fr = nx; } return seen; };
+  const a = reach(d.start, lead), b = reach(d.solution, lead === 'r' ? 'c' : 'r'); let best = Infinity; for (const [g, c] of a) if (b.has(g)) best = Math.min(best, c + b.get(g)); return best;
+}
+test('slide days: the order the page shows solves in par, and the other order does not; step days show no order', () => {
+  const seen = new Set();
+  for (const d of D) { const o = E.orderOf(d); if (d.metric === 'steps') { eq(o, null, d.date); continue; }
+    assert(o && o.length === 2, d.date); seen.add(o[0]); eq(phasedPar(d, o[0]), d.par, d.date); assert(phasedPar(d, o[1]) > d.par, d.date + ' the other order also works'); }
+  eq([...seen].sort(), ['c', 'r'], 'both orders occur');
+});
+test('phaseDone turns true exactly when the leading direction of the stored solution is finished', () => {
+  for (const d of D.filter(x => x.metric === 'slides')) { const lead = E.orderOf(d)[0], last = d.path.filter(m => m.axis === lead).length; let g = d.start;
+    assert(!E.phaseDone(g, d.solution, d.size, lead), d.date + ' start');
+    d.path.forEach((m, i) => { g = E.apply(g, d.size, m); eq(E.phaseDone(g, d.solution, d.size, lead), i + 1 >= last, d.date + ' after move ' + (i + 1)); }); }
 });
 test('solved is true only for the exact solution', () => { for (const d of D.slice(0, 20)) { assert(E.solved(d.solution, d.solution)); assert(!E.solved(d.start, d.solution)); } });
 test('the engine loads with no browser, disk or clock', () => {

@@ -4,7 +4,7 @@
 // Start side: a depth-first search with a canonical move order. Moves on different lines of one axis commute, so a run of
 // same-axis moves goes in increasing line order, and the same line twice in a row is merged (a shorter path exists).
 // Step days (unit metric) only use one-square moves, and a line may repeat the same one-square move.
-// `lines` (a Set like {'r0','c3'}) restricts the search to the free lines of the day; every other line is locked in play.
+// `lines` (a Set like {'r0','c3'}) restricts the search to some lines. The generator uses it to find a path over the scrambled lines.
 (function (root) {
   const E = typeof require !== 'undefined' && typeof module !== 'undefined' ? require('./engine.js') : root.CrossbikEngine;
   const { apply } = E;
@@ -65,6 +65,14 @@
     }
     return Infinity;
   }
+  // True when no way from `start` to `sol` takes fewer than `p` moves over every row and column. It builds every board near each end and
+  // checks that the two sets never meet. The inverse of a move costs the same, so both tables grow with the same moves. Much quicker
+  // than par() on the long step days.
+  function noShorter(start, sol, n, p, unit) {
+    const a = Math.floor((p - 1) / 2), A = goalTable(start, n, a, unit, null).dist, B = goalTable(sol, n, p - 1 - a, unit, null).dist;
+    for (const k of A.keys()) if (B.has(k)) return false;
+    return true;
+  }
   // One shortest solution, as a list of moves (null if par is not `p`).
   function path(start, sol, n, p, T) {
     const ms = movesList(n, T.unit, T.lines), seq = []; let g = start;
@@ -76,14 +84,14 @@
     return g === sol ? seq : null;
   }
   const lineSet = free => new Set([...free.r.map(i => 'r' + i), ...free.c.map(i => 'c' + i)]);
-  // "Moves left" for a day: the fewest moves from a board to the solution over the day's free lines, counted the way the day counts.
+  // "Moves left" for a day: the fewest moves from a board to the solution over every row and column, counted the way the day counts.
   // Built once per day; call left(board, cap) after each move. Past `cap` it answers Infinity (shown as "cap+").
   function movesLeft(day) {
-    const n = day.size, unit = day.metric === 'steps', lines = lineSet(day.free);
-    const G = 3;
-    const T = goalTable(day.solution, n, G, unit, lines);
+    const n = day.size, unit = day.metric === 'steps';
+    const G = unit ? Math.max(3, Math.min(5, Math.floor(day.par / 2))) : 3; // the longer step-day pars need a deeper table
+    const T = goalTable(day.solution, n, G, unit, null);
     return (board, cap) => par(board, n, cap, T);
   }
-  const api = { movesList, goalTable, lookup, par, path, lineSet, movesLeft, canFollow };
+  const api = { movesList, goalTable, lookup, par, noShorter, path, lineSet, movesLeft, canFollow };
   if (typeof module !== 'undefined') module.exports = api; else root.CrossbikSolver = api;
 })(typeof window !== 'undefined' ? window : globalThis);

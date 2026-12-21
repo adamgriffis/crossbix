@@ -38,7 +38,8 @@ async function playMove(p, d, m) {
 }
 async function playPath(p, d, upTo = d.path.length) { for (const m of d.path.slice(0, upTo)) await playMove(p, d, m); }
 const free = (d, axis) => d.free[axis][0];
-const toast = p => p.textContent('#toast');
+const LEFT = +PAGE.match(/LEFT_LIMIT = (\d+)/)[1];
+const hintText = p => p.textContent('#orderText');
 const moveOn = (p, m) => p.evaluate(m => window.__cb.state.B.tryMove(m, 'x'), m);
 const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis: 'c', line: d.free.c[0] };
 
@@ -51,8 +52,8 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
     const SIZES = [['1366x768', 1366, 768], ['1440x900', 1440, 900], ['1920x1080', 1920, 1080], ['phone landscape', 812, 375, true], ['phone landscape small', 667, 375, true], ['phone portrait', 375, 812, true]];
     const checkLayout = async (p, name, w, h, state, n) => {
       const portrait = h > w, out = {};
-      for (const k of ['#cluebar', '#boardHost .board', '#boardHost .boardwrap', '#controls', '#undoBtn', '#resetBtn', '#status', '.wordmark', '#date', '#par', '#moves', '#helpBtn']) out[k] = await box(p, k);
-      for (const k of ['#cluebar', '#boardHost .board', '#boardHost .boardwrap', '#undoBtn', '#resetBtn', '.wordmark', '#date', '#par', '#moves', '#helpBtn']) { const b = out[k]; assert(b && b.shown, `${state} ${k} not shown`); assert(inside(b, w, h), `${state} ${k} not fully visible in ${w}x${h}: ${JSON.stringify(b)}`); }
+      for (const k of ['#cluebar', '#orderHint', '#boardHost .board', '#boardHost .boardwrap', '#controls', '#undoBtn', '#resetBtn', '#status', '.wordmark', '#date', '#par', '#moves', '#helpBtn']) out[k] = await box(p, k);
+      for (const k of ['#cluebar', '#orderHint', '#boardHost .board', '#boardHost .boardwrap', '#undoBtn', '#resetBtn', '.wordmark', '#date', '#par', '#moves', '#helpBtn']) { const b = out[k]; assert(b && b.shown, `${state} ${k} not shown`); assert(inside(b, w, h), `${state} ${k} not fully visible in ${w}x${h}: ${JSON.stringify(b)}`); }
       const st = out['#status']; if (st.shown && st.h > 0) assert(inside(st, w, h), `${state} status not fully visible: ${JSON.stringify(st)}`);
       const arrows = await boxes(p, '#boardHost .arw'); assert(arrows.length === 4 * n, `${state} arrows ${arrows.length}`);
       for (const a of arrows) { assert(inside(a, w, h), `${state} arrow ${a.id} not fully visible in ${w}x${h}`); assert(Math.min(a.w, a.h) >= MIN_ARROW, `${state} arrow ${a.id} is ${Math.round(Math.min(a.w, a.h))}px on its short side at ${name} (minimum ${MIN_ARROW})`); assert(!overlap(a, out['#boardHost .board']), `${state} arrow ${a.id} overlaps the board`); }
@@ -62,6 +63,8 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
       const hdr = ['.wordmark', '#date', '#par', '#moves', '#helpBtn']; for (let i = 0; i < hdr.length; i++) for (let j = i + 1; j < hdr.length; j++) assert(!overlap(out[hdr[i]], out[hdr[j]]), `${state} ${hdr[i]} overlaps ${hdr[j]}`);
       const ctl = ['#undoBtn', '#resetBtn', ...(st.shown && st.w > 0 && st.h > 0 ? ['#status'] : [])]; for (let i = 0; i < ctl.length; i++) for (let j = i + 1; j < ctl.length; j++) assert(!overlap(out[ctl[i]], out[ctl[j]]), `${state} ${ctl[i]} overlaps ${ctl[j]}`);
       assert(!overlap(out['#cluebar'], out['#boardHost .boardwrap']), `${state} clue bar overlaps the board`); assert(!overlap(out['#controls'], out['#boardHost .boardwrap']), `${state} controls overlap the board`);
+      for (const k of ['#cluebar', '#boardHost .boardwrap', '#controls']) assert(!overlap(out['#orderHint'], out[k]), `${state} the order line overlaps ${k}`);
+      assert(await p.$eval('#orderHint', e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1), `${state} the order line is cut off`);
       const nums = await boxes(p, '#boardHost .num'); for (let i = 0; i < nums.length; i++) for (let j = i + 1; j < nums.length; j++) assert(!overlap(nums[i], nums[j]), `${state} clue numbers overlap`);
       const tiles = await boxes(p, '#boardHost .tile'); assert(tiles.every(t => t.w >= 24 && Math.abs(t.w - t.h) < 1), `${state} tiles are square and at least 24px`);
     };
@@ -106,14 +109,14 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
     await atest('the top bar tells the truth: par and moves used on step days, a live Moves left on slide days from the solver', async () => {
       let p = await page(1366, 768); await open(p, thursday); eq(await p.textContent('#par'), T.topPar(thursday)); eq(await p.textContent('#moves'), T.topMoves(0));
       await playMove(p, thursday, thursday.path[0]); eq(await p.textContent('#moves'), T.topMoves(E.cost(thursday.path[0], 5, 'steps'))); await p.ctx.close();
-      for (const d of [monday, tuesday, D.find(x => dow(x) === 3)]) { p = await page(1366, 768); await open(p, d); eq(await p.textContent('#par'), T.movesLeft(d.par, 7)); const left = S.movesLeft(d);
-        let g = d.start, rest = d.par; for (const m of d.path) { await playMove(p, d, m); g = E.apply(g, d.size, m); rest--; await p.waitForFunction(t => document.getElementById('par').textContent === t, T.movesLeft(left(g, 7), 7)); eq(left(g, 7), rest); }
+      for (const d of [monday, tuesday, D.find(x => dow(x) === 3)]) { p = await page(1366, 768); await open(p, d); eq(await p.textContent('#par'), T.movesLeft(d.par, LEFT)); const left = S.movesLeft(d);
+        let g = d.start, rest = d.par; for (const m of d.path) { await playMove(p, d, m); g = E.apply(g, d.size, m); rest--; await p.waitForFunction(t => document.getElementById('par').textContent === t, T.movesLeft(left(g, LEFT), LEFT)); eq(left(g, LEFT), rest); }
         await p.ctx.close(); }
     });
     await atest('a wrong move shows Moves left going up, and Undo brings the count and the board back', async () => {
       const d = monday, p = await page(1366, 768); await open(p, d); const a = anyFree(d); const bad = { ...a, k: 2 };
-      const after = E.apply(d.start, d.size, bad), want = S.movesLeft(d)(after, 7); await moveOn(p, bad); await p.waitForFunction(t => document.getElementById('par').textContent === t, T.movesLeft(want, 7));
-      eq(await p.textContent('#moves'), T.topMoves(1)); await p.click('#undoBtn'); eq(await boardOf(p), d.start); eq(await p.textContent('#par'), T.movesLeft(d.par, 7)); eq(await p.textContent('#moves'), T.topMoves(0)); await p.ctx.close();
+      const after = E.apply(d.start, d.size, bad), want = S.movesLeft(d)(after, LEFT); await moveOn(p, bad); await p.waitForFunction(t => document.getElementById('par').textContent === t, T.movesLeft(want, LEFT));
+      eq(await p.textContent('#moves'), T.topMoves(1)); await p.click('#undoBtn'); eq(await boardOf(p), d.start); eq(await p.textContent('#par'), T.movesLeft(d.par, LEFT)); eq(await p.textContent('#moves'), T.topMoves(0)); await p.ctx.close();
     });
     await atest('Undo and Reset say why they are off, work when on, and are free', async () => {
       const d = thursday, p = await page(1366, 768); await open(p, d);
@@ -122,11 +125,24 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
       await playMove(p, d, d.path[0]); await playMove(p, d, d.path[1]); eq(await p.isDisabled('#undoBtn'), false); await p.click('#undoBtn'); eq(await boardOf(p), E.apply(d.start, d.size, d.path[0]));
       eq(await p.textContent('#moves'), T.topMoves(E.cost(d.path[0], d.size, d.metric))); await p.click('#resetBtn'); eq(await boardOf(p), d.start); eq(await p.textContent('#moves'), T.topMoves(0)); eq(await p.isDisabled('#undoBtn'), true); await p.ctx.close();
     });
-    await atest('locked lines say so: the arrow shows a lock, a tap and a drag explain, and the board does not change', async () => {
-      const d = sunday, p = await page(1366, 768); await open(p, d); const line = [...Array(d.size).keys()].find(i => !d.free.r.includes(i));
-      assert(await p.$(`${arrow('r', line, 1)}.lockd`)); await p.click(arrow('r', line, 1), { force: true }); eq(await toast(p), T.locked('r', line)); eq(await boardOf(p), d.start);
-      const t = (await boxes(p, '#boardHost .tile'))[line * d.size]; await p.mouse.move(t.l + t.w / 2, t.t + t.h / 2); await p.mouse.down(); await p.mouse.move(t.l + t.w / 2 + t.w, t.t + t.h / 2, { steps: 5 }); await p.mouse.up(); eq(await boardOf(p), d.start);
-      await p.ctx.close();
+    await atest('every line moves by arrow, drag and keyboard, and exactly the lines of the shortest solution are highlighted', async () => {
+      for (const d of [monday, sunday]) { const p = await page(1366, 768); await open(p, d); const n = d.size;
+        const key = await p.$$eval('#boardHost .arw', es => es.map(e => [e.dataset.axis, +e.dataset.line, e.classList.contains('key'), e.title])); eq(key.length, 4 * n);
+        for (const [axis, line, on, title] of key) { eq(on, d.free[axis].includes(line), d.date + axis + line); eq(title, T.keyTip(axis, line, on)); }
+        for (const axis of ['r', 'c']) for (let line = 0; line < n; line++) { await p.click(arrow(axis, line, 1)); eq(await boardOf(p), E.apply(d.start, n, { axis, line, k: 1 }), d.date + ' arrow ' + axis + line); await p.click('#undoBtn'); }
+        for (const axis of ['r', 'c']) { const line = [...Array(n).keys()].find(i => !d.free[axis].includes(i)); if (line === undefined) continue;
+          const t = (await boxes(p, '#boardHost .tile'))[axis === 'r' ? line * n : line], x = t.l + t.w / 2, y = t.t + t.h / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + (axis === 'r' ? t.w : 0), y + (axis === 'c' ? t.h : 0), { steps: 5 }); await p.mouse.up();
+          eq(await boardOf(p), E.apply(d.start, n, { axis, line, k: 1 }), d.date + ' drag ' + axis + line); await p.click('#undoBtn'); }
+        await p.focus('#boardHost .board'); await p.keyboard.press('Shift+ArrowRight'); assert((await boardOf(p)) !== d.start || d.start.slice(0, n) === E.apply(d.start, n, { axis: 'r', line: 0, k: 1 }).slice(0, n)); assert(!p.errs.length, p.errs.join('; ')); await p.ctx.close(); }
+    });
+    await atest('the line above the board says rows then columns, or columns then rows, as the day needs; it moves on when that direction is done; step days name no order', async () => {
+      const slide = D.filter(x => x.metric === 'slides');
+      for (const lead of ['r', 'c']) { const d = slide.find(x => E.orderOf(x)[0] === lead), order = E.orderOf(d), p = await page(1366, 768); await open(p, d); const count = d.path.filter(m => m.axis === lead).length;
+        eq(await hintText(p), T.orderHint(order, false, false)); eq(await p.textContent('#keyText'), T.keyHint);
+        for (let i = 0; i < count; i++) { eq(await hintText(p), T.orderHint(order, false, false)); await playMove(p, d, d.path[i]); }
+        eq(await hintText(p), T.orderHint(order, true, false)); await p.click('#undoBtn'); eq(await hintText(p), T.orderHint(order, false, false)); await playMove(p, d, d.path[count - 1]);
+        for (const m of d.path.slice(count)) await playMove(p, d, m); await p.waitForSelector('#res[open]'); eq(await hintText(p), T.orderHint(order, true, true)); await p.ctx.close(); }
+      const p = await page(1366, 768); await open(p, thursday); eq(await hintText(p), T.orderHint(null, false, false)); await p.ctx.close();
     });
     await atest('dragging a row or column moves it, and one drag is one move on a slide day', async () => {
       const d = monday, p = await page(1366, 768); await open(p, d); const m = d.path[0], t = await boxes(p, '#boardHost .tile'), n = d.size, i = m.axis === 'r' ? m.line * n : m.line, tile = t[i], tw = tile.w;
@@ -134,7 +150,7 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
       await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + dx / 2, cy + dy / 2, { steps: 4 }); await p.mouse.move(cx + dx, cy + dy, { steps: 4 }); await p.mouse.up();
       eq(await boardOf(p), E.apply(d.start, n, m)); eq(await p.textContent('#moves'), T.topMoves(1)); await p.ctx.close();
     });
-    await atest('the keyboard moves a free line with Shift and the arrow keys', async () => {
+    await atest('the keyboard moves a line with Shift and the arrow keys', async () => {
       const d = thursday, p = await page(1366, 768); await open(p, d); const a = anyFree(d); const start = a.axis === 'r' ? a.line * d.size : a.line;
       await p.evaluate(i => { const b = document.querySelector('#boardHost .board'); b.focus(); }, 0);
       for (let k = 0; k < 40; k++) { const cur = await p.evaluate(() => [...document.querySelectorAll('#boardHost .cursor')].map(e => [e.style.left, e.style.top])[0]); const t = parseFloat(await p.evaluate(() => getComputedStyle(document.querySelector('#boardHost .board')).getPropertyValue('--t'))) || 1; const c = Math.round(parseFloat(cur[0]) / t), r = Math.round(parseFloat(cur[1]) / t); if (a.axis === 'r' ? r === a.line : c === a.line) break; await p.keyboard.press(a.axis === 'r' ? 'ArrowDown' : 'ArrowRight'); }

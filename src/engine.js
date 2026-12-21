@@ -49,19 +49,35 @@
   const cost = (m, n, metric) => (metric === 'steps' ? Math.min(m.k, n - m.k) : 1);
   const totalCost = (hist, n, metric) => hist.reduce((a, m) => a + cost(m, n, metric), 0);
   const freeLines = path => { const f = { r: [], c: [] }; for (const m of path) if (!f[m.axis].includes(m.line)) f[m.axis].push(m.line); f.r.sort((a, b) => a - b); f.c.sort((a, b) => a - b); return f; };
-  const isFree = (free, axis, line) => free[axis].includes(line);
-  // The one place that decides whether a move may be played: the line must be free. There is no move limit.
+  // A highlighted line is one the stored shortest solution uses (`free` in the day data). It is a hint. Every line can move.
+  const isKey = (free, axis, line) => free[axis].includes(line);
+  // The order of the directions on a slide day: ['r', 'c'] when the rows go before the columns, ['c', 'r'] the other way round.
+  // Null on a step day, where the shortest solution may mix the directions.
+  function orderOf(day) {
+    if (day.metric !== 'slides') return null;
+    const axes = day.path.map(m => m.axis).filter((a, i, all) => a !== all[i - 1]);
+    return axes.length === 2 ? axes : null;
+  }
+  // True when moves along `axis` have done their part: every line of the other direction holds its own tiles in the right cyclic order,
+  // so moves along the other direction alone solve the board.
+  function phaseDone(g, sol, n, axis) {
+    const other = (b, i) => { let s = ''; for (let j = 0; j < n; j++) s += axis === 'r' ? b[j * n + i] : b[i * n + j]; return s; };
+    for (let i = 0; i < n; i++) if (!(other(sol, i) + other(sol, i)).includes(other(g, i))) return false;
+    return true;
+  }
+  // The one place that decides whether a move may be played: any row or column, any distance that changes it. There is no move limit.
   function check(day, m) {
-    if (!isFree(day.free, m.axis, m.line)) return { ok: false, why: 'locked' };
+    const whole = (v, lo) => Number.isInteger(v) && v >= lo && v < day.size;
+    if (!['r', 'c'].includes(m.axis) || !whole(m.line, 0) || !whole(m.k, 1)) return { ok: false, why: 'notAMove' };
     return { ok: true, cost: cost(m, day.size, day.metric) };
   }
-  // Every legal move on a day (used by the page to preview and by tests to compare): free lines, every k.
+  // Every legal move on a day (used by the page to preview and by tests to compare): every line, every k.
   function legalMoves(day) {
     const out = [];
-    for (const axis of ['r', 'c']) for (const line of day.free[axis]) for (let k = 1; k < day.size; k++) { const m = { axis, line, k }; if (check(day, m).ok) out.push(m); }
+    for (const axis of ['r', 'c']) for (let line = 0; line < day.size; line++) for (let k = 1; k < day.size; k++) { const m = { axis, line, k }; if (check(day, m).ok) out.push(m); }
     return out;
   }
   const blackCount = g => { let b = 0; for (const ch of g) if (ch === '#') b++; return b; };
-  const api = { DOW, WEEK, SLIDE_DAYS, STEP_DAYS, FIRST_DAY, dateDow, shapeOf, dayNumber, slots, apply, inverse, slotDone, solved, lineKey, cost, totalCost, freeLines, isFree, check, legalMoves, blackCount };
+  const api = { DOW, WEEK, SLIDE_DAYS, STEP_DAYS, FIRST_DAY, dateDow, shapeOf, dayNumber, slots, apply, inverse, slotDone, solved, lineKey, cost, totalCost, freeLines, isKey, orderOf, phaseDone, check, legalMoves, blackCount };
   if (typeof module !== 'undefined') module.exports = api; else root.CrossbikEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
