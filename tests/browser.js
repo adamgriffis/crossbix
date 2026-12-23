@@ -135,14 +135,13 @@ const anyFree = d => d.free.r.length ? { axis: 'r', line: d.free.r[0] } : { axis
           eq(await boardOf(p), E.apply(d.start, n, { axis, line, k: 1 }), d.date + ' drag ' + axis + line); await p.click('#undoBtn'); }
         await p.focus('#boardHost .board'); await p.keyboard.press('Shift+ArrowRight'); assert((await boardOf(p)) !== d.start || d.start.slice(0, n) === E.apply(d.start, n, { axis: 'r', line: 0, k: 1 }).slice(0, n)); assert(!p.errs.length, p.errs.join('; ')); await p.ctx.close(); }
     });
-    await atest('the line above the board says rows then columns, or columns then rows, as the day needs; it moves on when that direction is done; step days name no order', async () => {
-      const slide = D.filter(x => x.metric === 'slides');
-      for (const lead of ['r', 'c']) { const d = slide.find(x => E.orderOf(x)[0] === lead), order = E.orderOf(d), p = await page(1366, 768); await open(p, d); const count = d.path.filter(m => m.axis === lead).length;
-        eq(await hintText(p), T.orderHint(order, false, false)); eq(await p.textContent('#keyText'), T.keyHint);
-        for (let i = 0; i < count; i++) { eq(await hintText(p), T.orderHint(order, false, false)); await playMove(p, d, d.path[i]); }
-        eq(await hintText(p), T.orderHint(order, true, false)); await p.click('#undoBtn'); eq(await hintText(p), T.orderHint(order, false, false)); await playMove(p, d, d.path[count - 1]);
-        for (const m of d.path.slice(count)) await playMove(p, d, m); await p.waitForSelector('#res[open]'); eq(await hintText(p), T.orderHint(order, true, true)); await p.ctx.close(); }
-      const p = await page(1366, 768); await open(p, thursday); eq(await hintText(p), T.orderHint(null, false, false)); await p.ctx.close();
+    await atest('the line above the board is the same on a rows-first and a columns-first day, and does not change when a direction is done', async () => {
+      const slide = D.filter(x => x.metric === 'slides'), said = T.orderHint(true, false);
+      for (const lead of ['r', 'c']) { const d = slide.find(x => E.orderOf(x)[0] === lead), p = await page(1366, 768); await open(p, d);
+        eq(await p.textContent('#keyText'), T.keyHint);
+        for (const m of d.path) { eq(await hintText(p), said); await playMove(p, d, m); }
+        await p.waitForSelector('#res[open]'); eq(await hintText(p), T.orderHint(true, true)); await p.ctx.close(); }
+      const p = await page(1366, 768); await open(p, thursday); eq(await hintText(p), T.orderHint(false, false)); await p.ctx.close();
     });
     await atest('dragging a row or column moves it, and one drag is one move on a slide day', async () => {
       const d = monday, p = await page(1366, 768); await open(p, d); const m = d.path[0], t = await boxes(p, '#boardHost .tile'), n = d.size, i = m.axis === 'r' ? m.line * n : m.line, tile = t[i], tw = tile.w;

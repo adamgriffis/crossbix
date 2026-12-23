@@ -22,7 +22,7 @@ The design doc (`spec.md` in the handoff) is the source of truth. Where a line i
 | 13 | Clue pool: not stated. | Answers come from the top 5,000 entries (5x5 days, words up to five letters) and the top 11,000 entries (6x6 days) of the ranked fill list, less a ban list in `data/banned.txt` and `src/blocklist.txt`. A rare day may use the larger redo pool (7,000 and 16,500). | Keeps answers familiar. |
 | 14 | The tutorial's practice clues. | Written for this build, for a 4x4 board. | The handoff's practice file did not match the final week shape. |
 | 15 | Phrase answers. | Shown with word lengths, for example (2,3). | The clue gives the length and the words. |
-| 16 | The generator had a "marked" phase mode. | Dropped. Slide days are phased as the spec describes: one direction, then the other. The page names the order above the board (2026-12-21); at launch the player had to find it. | Not needed. |
+| 16 | The generator had a "marked" phase mode. | Dropped. Slide days are phased as the spec describes: one direction, then the other. The line above the board says that the day is rows first or columns first, but not which (2026-12-23). The player has to find it. From 2026-12-21 to 2026-12-23 the line named the order. | Not needed. |
 | 17 | Tutorial prose. | Reworded so no number is typed into text. Every number in a line of text comes from a template. A test fails on a typed digit or number word. | Standing rule for player-facing text. |
 | 18 | A link to the tracker on the result card. | None. The result goes to the tracker for signed-in players, through `/api/dgt-result`. | The other standalone dailies do the same. |
 

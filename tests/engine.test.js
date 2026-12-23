@@ -81,16 +81,11 @@ function phasedPar(d, lead) {
     for (let i = 1; i <= d.par; i++) { const nx = []; for (const g of fr) for (const m of ms) if (m.axis === axis) { const h = E.apply(g, n, m); if (!seen.has(h)) { seen.set(h, i); nx.push(h); } } fr = nx; } return seen; };
   const a = reach(d.start, lead), b = reach(d.solution, lead === 'r' ? 'c' : 'r'); let best = Infinity; for (const [g, c] of a) if (b.has(g)) best = Math.min(best, c + b.get(g)); return best;
 }
-test('slide days: the order the page shows solves in par, and the other order does not; step days show no order', () => {
+test('slide days: only one order of the directions solves in par, so the player can work it out; step days have no order', () => {
   const seen = new Set();
   for (const d of D) { const o = E.orderOf(d); if (d.metric === 'steps') { eq(o, null, d.date); continue; }
     assert(o && o.length === 2, d.date); seen.add(o[0]); eq(phasedPar(d, o[0]), d.par, d.date); assert(phasedPar(d, o[1]) > d.par, d.date + ' the other order also works'); }
   eq([...seen].sort(), ['c', 'r'], 'both orders occur');
-});
-test('phaseDone turns true exactly when the leading direction of the stored solution is finished', () => {
-  for (const d of D.filter(x => x.metric === 'slides')) { const lead = E.orderOf(d)[0], last = d.path.filter(m => m.axis === lead).length; let g = d.start;
-    assert(!E.phaseDone(g, d.solution, d.size, lead), d.date + ' start');
-    d.path.forEach((m, i) => { g = E.apply(g, d.size, m); eq(E.phaseDone(g, d.solution, d.size, lead), i + 1 >= last, d.date + ' after move ' + (i + 1)); }); }
 });
 test('solved is true only for the exact solution', () => { for (const d of D.slice(0, 20)) { assert(E.solved(d.solution, d.solution)); assert(!E.solved(d.start, d.solution)); } });
 test('the engine loads with no browser, disk or clock', () => {
