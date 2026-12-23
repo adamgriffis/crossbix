@@ -53,10 +53,9 @@ test('line tips follow the highlight, and the top bar on a step day names par an
   eq(T.topPar({ par: 6 }), 'Solvable in 6 moves'); eq(T.topMoves(9), 'Moves: 9');
   assert(!('noMovesLeft' in T) && !('tooMany' in T) && !('refusal' in T));
 });
-test('the line above the board names today’s order on a slide day, moves on when that direction is done, and names no order on a step day', () => {
-  eq(T.orderHint(['r', 'c'], false, false), 'Today, move the rows before the columns.'); eq(T.orderHint(['c', 'r'], false, false), 'Today, move the columns before the rows.');
-  eq(T.orderHint(['r', 'c'], true, false), 'The rows are done. Now move the columns.'); eq(T.orderHint(['c', 'r'], true, false), 'The columns are done. Now move the rows.');
-  assert(!/before|Now move/.test(T.orderHint(null, false, false))); eq(T.orderHint(['r', 'c'], true, true), 'The puzzle is solved.');
+test('the line above the board says a slide day has a first direction but never which one, and a step day has none', () => {
+  eq(T.orderHint(true, false), 'Today, rows go before columns or columns go before rows.'); eq(T.orderHint(false, false), 'Rows and columns may need to take turns today.');
+  eq(T.orderHint(true, true), 'The puzzle is solved.'); assert(!T.RULES.join(' ').includes('tells you today’s order'));
 });
 test('rule: every line can move, and no text says a line is locked', () => {
   const all = [...T.RULES, T.weekLine, T.keyHint, ...T.TERMS.flat(), ...T.tutorial(P.facts()).map(p => p.text)].join(' '); assert(!/lock/i.test(all), 'text mentions a lock'); assert(all.includes('Every row and column can move.'));

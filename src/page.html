@@ -370,7 +370,7 @@ function updateUI() {
   u.disabled = !G.hist.length || G.won; u.title = T.undoWhy(G.hist.length > 0, G.won); u.setAttribute('aria-label', u.disabled ? 'Undo. ' + u.title : 'Undo');
   r.disabled = !G.hist.length || G.won; r.title = T.resetWhy(G.hist.length > 0, G.won); r.setAttribute('aria-label', r.disabled ? 'Reset. ' + r.title : 'Reset');
   day.slots.forEach(s => { if (!s.li) return; s.li.classList.toggle('done', E.slotDone(B.board, day.solution, s)); s.li.classList.toggle('sel', B.selSlot === s); });
-  const hint = T.orderHint(day.order, !!day.order && E.phaseDone(B.board, day.solution, day.size, day.order[0]), G.won);
+  const hint = T.orderHint(!!day.order, G.won);
   if ($('orderText').textContent !== hint) $('orderText').textContent = hint; // written only on a change, so a screen reader says it one time
   $('keyText').textContent = G.won ? '' : T.keyHint;
   const s = B.selSlot; if (s) $('cluebar').classList.toggle('done', E.slotDone(B.board, day.solution, s));

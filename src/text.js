@@ -36,13 +36,9 @@
 
   // ---- messages while playing ----
   const keyTip = (axis, line, key) => (key ? `${lineName(axis, line)} is part of the shortest solution.` : `${lineName(axis, line)} can move, but the shortest solution does not use it.`);
-  // The line above the board. `order` comes from the day (null on a step day); `leadDone` says the leading direction is finished (E.phaseDone).
-  const orderHint = (order, leadDone, won) => {
-    if (won) return 'The puzzle is solved.';
-    if (!order) return 'Rows and columns may need to take turns today.';
-    const [a, b] = order.map(axisName);
-    return leadDone ? `The ${a} are done. Now move the ${b}.` : `Today, move the ${a} before the ${b}.`;
-  };
+  // The line above the board. `ordered` says the day has a leading direction (a slide day). The player has to find which one it is,
+  // so this line never names it and never says that a direction is finished.
+  const orderHint = (ordered, won) => (won ? 'The puzzle is solved.' : ordered ? 'Today, rows go before columns or columns go before rows.' : 'Rows and columns may need to take turns today.');
   const keyHint = 'Highlighted arrows mark the lines to move.';
   const undoWhy = (hist, won) => (won ? 'The puzzle is solved.' : hist ? 'Take back the last move.' : 'No moves to undo.');
   const resetWhy = (hist, won) => (won ? 'The puzzle is solved.' : hist ? 'Go back to the starting scramble.' : 'The board is already at the start.');
@@ -80,7 +76,7 @@
     `Clue numbers never move. A number marks where an answer starts, so a black square under a number is out of place.`,
     `A word turns green when every letter is in place. Moving a line through a green word can break it again.`,
     `Every row and column can move. Highlighted arrows mark the lines that the shortest solution uses.`,
-    `${slideDays}: the puzzle was scrambled a direction at a time. Some days the rows go before the columns. Other days the columns go before the rows. The line above the board tells you today’s order. Finish that direction fully, then move the other. Each drag is ${wordsPlural(SLIDE_COST, 'move')}, however far the line slides.`,
+    `${slideDays}: the puzzle was scrambled a direction at a time. Some days the rows go before the columns. Other days the columns go before the rows. Work out today’s order. Finish that direction fully, then move the other. Each drag is ${wordsPlural(SLIDE_COST, 'move')}, however far the line slides.`,
     `${stepDays}: every square a line moves is ${wordsPlural(SQUARE_COST, 'move')}, so sliding a row ${wordsPlural(EXAMPLE_K, 'square')} costs ${wordsPlural(EXAMPLE_COST, 'move')}. There is no set order: rows and columns may need to take turns.`,
     `Par is the fewest moves that solve today’s puzzle. The top bar shows it. On ${slideDays} the top bar shows moves left instead: the fewest moves from where you are, so you can see if a move helped. Try to match par. ${L.undo} and ${L.reset} are free.`,
   ];

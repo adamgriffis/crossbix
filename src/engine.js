@@ -58,13 +58,6 @@
     const axes = day.path.map(m => m.axis).filter((a, i, all) => a !== all[i - 1]);
     return axes.length === 2 ? axes : null;
   }
-  // True when moves along `axis` have done their part: every line of the other direction holds its own tiles in the right cyclic order,
-  // so moves along the other direction alone solve the board.
-  function phaseDone(g, sol, n, axis) {
-    const other = (b, i) => { let s = ''; for (let j = 0; j < n; j++) s += axis === 'r' ? b[j * n + i] : b[i * n + j]; return s; };
-    for (let i = 0; i < n; i++) if (!(other(sol, i) + other(sol, i)).includes(other(g, i))) return false;
-    return true;
-  }
   // The one place that decides whether a move may be played: any row or column, any distance that changes it. There is no move limit.
   function check(day, m) {
     const whole = (v, lo) => Number.isInteger(v) && v >= lo && v < day.size;
@@ -78,6 +71,6 @@
     return out;
   }
   const blackCount = g => { let b = 0; for (const ch of g) if (ch === '#') b++; return b; };
-  const api = { DOW, WEEK, SLIDE_DAYS, STEP_DAYS, FIRST_DAY, dateDow, shapeOf, dayNumber, slots, apply, inverse, slotDone, solved, lineKey, cost, totalCost, freeLines, isKey, orderOf, phaseDone, check, legalMoves, blackCount };
+  const api = { DOW, WEEK, SLIDE_DAYS, STEP_DAYS, FIRST_DAY, dateDow, shapeOf, dayNumber, slots, apply, inverse, slotDone, solved, lineKey, cost, totalCost, freeLines, isKey, orderOf, check, legalMoves, blackCount };
   if (typeof module !== 'undefined') module.exports = api; else root.CrossbikEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
